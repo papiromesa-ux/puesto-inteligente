@@ -1,0 +1,21 @@
+# Gradle / Android Studio
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+
+# Salidas locales
+dist/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Temporal
+*.log
+.DS_Store

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- glow halo -->
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M54,24 C34,24 20,40 20,60 C20,80 36,94 54,94 C72,94 88,80 88,60 C88,40 74,24 54,24 Z" />
+    <!-- apple body -->
+    <path
+        android:fillColor="#EDFFE2"
+        android:pathData="M54,39 C49,34 38,33 33,43 C28,53 32,69 40,78 C45,83 50,81 54,81 C58,81 63,83 68,78 C76,69 80,53 75,43 C70,33 59,34 54,39 Z" />
+    <!-- leaf -->
+    <path
+        android:fillColor="#9CFF66"
+        android:pathData="M55,36 C56,26 66,21 75,23 C73,33 65,39 55,36 Z" />
+    <!-- stem -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,39 C54,33 52,29 49,26"
+        android:strokeColor="#EDFFE2"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <!-- shine -->
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M41,46 C37,52 37,60 40,66 C42,68 45,66 44,63 C42,58 42,53 45,48 C47,45 43,43 41,46 Z" />
+    <!-- price spark -->
+    <path
+        android:fillColor="#073B29"
+        android:pathData="M68,64 m-11,0 a11,11 0,1 1,22 0 a11,11 0,1 1,-22 0" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M68,58 L68,70 M64,61.5 C65,60 71,60 71,62.5 C71,65 64.5,64 64.5,66.5 C64.5,69 70.5,69 71.5,67.5"
+        android:strokeColor="#EDFFE2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.4" />
+</vector>

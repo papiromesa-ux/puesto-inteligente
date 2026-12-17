@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#04231A</color>
+    <color name="bg_deep">#021711</color>
+    <color name="neon">#EDFFE2</color>
+    <color name="lime">#9CFF66</color>
+    <color name="ink">#06150F</color>
+    <color name="icon_bg">#073B29</color>
+</resources>

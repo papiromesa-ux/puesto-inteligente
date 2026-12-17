@@ -1,0 +1,85 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar Android 35 y build-tools 35.0.0
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Configurar Gradle (caché)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar APK release firmado
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Verificar firma y datos del APK
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          ls -lh "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -E "^(package|minSdkVersion|targetSdkVersion|application-label):" || true
+
+      - name: Subir APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: puesto-inteligente-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+      - name: Crear release con el APK (etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          ASSET="puesto-inteligente-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$ASSET"
+          cat > notas.md <<EOF
+          ## Puesto Inteligente ${TAG}
+
+          Aplicación Android nativa para vendedores de frutas. APK firmado y listo para instalar en Android 8.0 o superior (API 26+).
+
+          **Instalar en el teléfono**
+          1. Descarga el archivo \`${ASSET}\` desde esta página.
+          2. Ábrelo en el teléfono y permite "Instalar apps desconocidas" para el navegador o el administrador de archivos si el sistema lo pide.
+          3. Abre **Puesto Inteligente** y empieza a armar pedidos.
+
+          **Incluye**
+          - Catálogo táctil de ejemplo con 40 productos y 10 categorías, totalmente editable (nombres, precios, unidades, iconos, orden y categorías).
+          - Pedido actual con total instantáneo, cliente, nota, cobro en efectivo/transferencia/tarjeta, cálculo de vuelto y guardado como pagado o pendiente.
+          - Historial con búsqueda, filtros, estadísticas, detalle, edición, repetición, compartir recibo por texto, marcar pagado y eliminar.
+          - Cámara privada dentro de la app: las fotos se cifran con AES-256-GCM (llave en AndroidKeyStore), quedan solo en el teléfono y no van a la galería ni a respaldos.
+          - Candado con PIN de 4 a 8 dígitos (PBKDF2 + sal), código de recuperación, huella/rostro con BiometricPrompt, bloqueo al salir y bloqueo de capturas (FLAG_SECURE).
+          - Asistente en español: cerebro local ilimitado y sin internet para pedidos, ventas, deudas, clientes y ayuda; IA gratuita en línea sin cuenta para preguntas generales (puede saturarse o limitar respuestas) y opción de proveedor propio compatible con OpenAI.
+
+          **Privacidad**: pedidos, fotos y chat viven solo en este teléfono. Sin cuentas ni nube. La única conexión opcional es la IA en línea cuando el cerebro local no entiende la pregunta.
+
+          **Firma**: este APK usa la llave comunitaria pública del repositorio. Cualquiera puede revisar el código y recompilarlo. El código fuente está en https://github.com/papiromesa-ux/puesto-inteligente
+          EOF
+          gh release create "$TAG" "$ASSET" --title "Puesto Inteligente ${TAG}" --notes-file notas.md
