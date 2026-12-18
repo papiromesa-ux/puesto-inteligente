@@ -101,7 +101,7 @@ public class HomeScreen {
         calcRow.addView(new GlyphView(c, "calc", 25, Ui.NEON), Ui.lp(Ui.dp(c, 25), Ui.dp(c, 25)));
         LinearLayout calcTexts = Ui.column(c);
         TextView calcTitle = Ui.text(c, "Calculadora", 14.5f, Ui.NEON);
-        TextView calcSub = Ui.text(c, "Cuentas rápidas y conteo de bandejas", 10f, Ui.NEON_DIM);
+        TextView calcSub = Ui.text(c, "Sumas, restas, multiplicar y dividir", 10f, Ui.NEON_DIM);
         calcSub.setSingleLine(true);
         calcSub.setEllipsize(TextUtils.TruncateAt.END);
         calcTexts.addView(calcTitle);

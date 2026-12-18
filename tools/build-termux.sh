@@ -13,8 +13,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="com.puestointeligente.app"
-VERSION_NAME="1.0.3"
-VERSION_CODE="4"
+VERSION_NAME="1.0.4"
+VERSION_CODE="5"
 
 # --- Localizar android.jar -------------------------------------------------
 if [ -z "${ANDROID_JAR:-}" ]; then

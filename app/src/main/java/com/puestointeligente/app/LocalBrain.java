@@ -307,10 +307,9 @@ public class LocalBrain {
                     "Todo queda guardado en privado dentro de la app, no aparece en tu galería y no se sube a ningún lado. " +
                     "Si tienes el candado activo, al entrar a Fotos te pide tu huella, rostro o el PIN/patrón de tu teléfono.");
         }
-        if (n.contains("calculadora") || n.contains("multiplicar") || n.contains("contar bandeja") || n.contains("sacar cuenta")) {
+        if (n.contains("calculadora") || n.contains("multiplicar") || n.contains("dividir") || n.contains("sacar cuenta") || n.contains("sacar porcentaje")) {
             return Reply.handled("Abre la Calculadora con el botón verde «Calculadora» arriba del catálogo (o dime «abre la calculadora»). " +
-                    "Elige un producto del catálogo o escribe uno, ajusta el precio y la cantidad de bandejas o bolsas; la calculadora suma todo. " +
-                    "Con «Pasar al pedido» esa cuenta se agrega al pedido actual.");
+                    "Es una calculadora normal: suma, resta, multiplica, divide, saca porcentajes con «%», borra con el botón de borrar y limpia todo con «AC».");
         }
         if (n.contains("candado") || n.contains("bloqueo") || n.contains("contrasena") || n.contains("clave") || n.contains("huella") || n.contains("rostro") || n.contains("face") || n.contains("pin")) {
             return Reply.handled("Para bloquear la app: Ajustes → Candado y privacidad → «Activar candado». Creas un PIN de respaldo de 4 a 8 números " +
@@ -336,10 +335,18 @@ public class LocalBrain {
         if (n.contains("nombre") || n.contains("moneda") || n.contains("simbolo")) {
             return Reply.handled("Ajustes → Mi puesto: ahí cambias el nombre de la app y el símbolo de moneda (por ejemplo $, ₡, S/, Q, L, C$, €).");
         }
+        if (n.contains("proveedor") || n.contains("propia ia") || n.contains("mi ia") || n.contains("clave api")
+                || n.contains("api key") || n.contains("conectar la ia") || n.contains("configurar la ia") || n.contains("configurar ia")
+                || n.contains("conectar mi ia")) {
+            return Reply.handled("Para usar tu propia IA: Ajustes → IA y voz → Proveedor propio. Escribe la URL base (ejemplo: https://api.openai.com/v1), " +
+                    "el modelo y la clave si tu proveedor la pide; toca «Guardar» y luego «Probar» para ver si conecta o el error exacto. " +
+                    "Si lo dejas vacío, uso la IA gratuita.");
+        }
         if (n.contains("voz") || n.contains("hablar") || n.contains("microfono") || n.contains("ia") || n.contains("asistente") || n.contains("inteligencia")) {
             return Reply.handled("Toca el micrófono 🎤 y habla. Entiendo cosas como «pon 3 manzanas verdes y 2 fresas», «quita 1 fresa», " +
                     "«nuevo pedido para Ana», «cuánto va el pedido», «cuánto vendí hoy» o «cómo cambio un precio». " +
-                    "La IA local funciona sin internet; para preguntas generales uso la IA en línea gratuita si está activada en Ajustes → IA y voz.");
+                    "La IA local funciona sin internet; para preguntas generales uso la IA en línea gratuita si está activada. " +
+                    "Si quieres usar tu propia IA, configúrala en Ajustes → IA y voz → Proveedor propio y toca «Probar».");
         }
         if (n.contains("respaldo") || n.contains("nube") || n.contains("datos") || n.contains("privacidad") || n.contains("seguro")) {
             return Reply.handled("Todo se guarda solo en este teléfono: pedidos, fotos y chat. No hay cuentas ni nube y no se comparte nada. " +
@@ -354,7 +361,7 @@ public class LocalBrain {
                     "• Manejar el pedido: «nuevo pedido para Matilda», «cambiar cliente a Ana», «vaciar pedido».\n" +
                     "• Guardar y cobrar: «guardar pedido», «cobrar el pedido», «marcar pagado el pedido de Matilda».\n" +
                     "• Consultar: «cuánto va el pedido», «cuánto vendí hoy», «cuánto me deben», «qué llevaba Matilda», «cuánto cuesta la bandeja de fresa».\n" +
-                    "• Enseñarte la app: «cómo cambio un precio», «cómo tomo una foto», «cómo activo el candado», «abre la calculadora».\n" +
+                    "• Enseñarte la app: «cómo cambio un precio», «cómo tomo una foto», «cómo activo el candado», «abre la calculadora», «cómo conecto mi propia IA».\n" +
                     "Y si tienes una duda general, pregúntame normal: uso IA gratuita en línea cuando hace falta.");
         }
         return null;

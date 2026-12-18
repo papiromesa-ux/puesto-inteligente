@@ -31,6 +31,8 @@ public class SettingsScreen {
     private final EditText baseUrlEdit;
     private final EditText apiKeyEdit;
     private final EditText modelEdit;
+    private final TextView provStatus;
+    private boolean testingAi = false;
     private final LinearLayout lockBox;
     private final TextView aiOnlineToggle;
     private final TextView ttsToggle;
@@ -171,7 +173,7 @@ public class SettingsScreen {
         onlineRow.addView(aiOnlineToggle);
         aiCol.addView(onlineRow, Ui.lpMatchWrap());
         aiCol.addView(Ui.space(c, 5));
-        aiCol.addView(hint("No necesita cuenta, pero el servicio gratuito puede saturarse o limitar respuestas. Si eso pasa, tus comandos de pedidos y la ayuda local siguen funcionando al 100%."));
+        aiCol.addView(hint("No necesita cuenta: prueba varios servicios gratuitos (LLM7, Pollinations y AI Horde) y si uno está saturado pasa al siguiente. Si todos fallan, tus comandos de pedidos y la ayuda local siguen funcionando al 100%."));
         aiCol.addView(Ui.space(c, 11));
 
         LinearLayout ttsRow = Ui.row(c);
@@ -190,7 +192,7 @@ public class SettingsScreen {
 
         aiCol.addView(label("PROVEEDOR PROPIO (OPCIONAL)"));
         aiCol.addView(Ui.space(c, 4));
-        aiCol.addView(hint("Compatible con OpenAI. Si lo configuras, se usa antes que la IA gratuita. La clave se guarda solo en este teléfono."));
+        aiCol.addView(hint("Compatible con OpenAI (OpenAI, Groq, OpenRouter, DeepSeek, Mistral, Ollama…). Si lo configuras, se usa antes que la IA gratuita. La clave se guarda solo en este teléfono. «Probar» comprueba la conexión; si dejas URL y modelo vacíos, prueba la IA gratuita."));
         aiCol.addView(Ui.space(c, 8));
         baseUrlEdit = Ui.edit(c, "URL base (ej. https://api.openai.com/v1)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         baseUrlEdit.setText(prefs.aiBaseUrl());
@@ -205,19 +207,39 @@ public class SettingsScreen {
         aiCol.addView(apiKeyEdit, Ui.lpMatchWrap());
         aiCol.addView(Ui.space(c, 10));
         LinearLayout provBtns = Ui.row(c);
-        TextView saveProv = Ui.darkButton(c, "Guardar proveedor", v -> saveProvider());
-        provBtns.addView(saveProv);
-        provBtns.addView(new Space(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView saveProv = Ui.darkButton(c, "Guardar", v -> saveProvider());
+        Ui.textSize(saveProv, 12.6f);
+        saveProv.setPadding(Ui.dp(c, 6), Ui.dp(c, 14), Ui.dp(c, 6), Ui.dp(c, 14));
+        provBtns.addView(saveProv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        provBtns.addView(new Space(c), new LinearLayout.LayoutParams(Ui.dp(c, 7), 1));
+        TextView testProv = Ui.lightButton(c, "Probar", v -> testProvider());
+        Ui.textSize(testProv, 12.6f);
+        testProv.setPadding(Ui.dp(c, 6), Ui.dp(c, 13), Ui.dp(c, 6), Ui.dp(c, 13));
+        provBtns.addView(testProv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        provBtns.addView(new Space(c), new LinearLayout.LayoutParams(Ui.dp(c, 7), 1));
         TextView clearProv = Ui.lightButton(c, "Quitar", v -> {
             prefs.setAiCustom("", "", "");
             baseUrlEdit.setText("");
             apiKeyEdit.setText("");
             modelEdit.setText("");
+            testingAi = false;
+            hideProvStatus();
             hideKeyboard();
             host.toast("Proveedor propio quitado");
         });
-        provBtns.addView(clearProv);
+        Ui.textSize(clearProv, 12.6f);
+        clearProv.setPadding(Ui.dp(c, 6), Ui.dp(c, 13), Ui.dp(c, 6), Ui.dp(c, 13));
+        provBtns.addView(clearProv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         aiCol.addView(provBtns, Ui.lpMatchWrap());
+
+        provStatus = Ui.text(c, "", 10.8f, Ui.INK_SOFT);
+        provStatus.setLineSpacing(0, 1.12f);
+        provStatus.setVisibility(View.GONE);
+        provStatus.setTextIsSelectable(true);
+        provStatus.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10));
+        LinearLayout.LayoutParams pslp = Ui.lpMatchWrap();
+        pslp.setMargins(0, Ui.dp(c, 9), 0, 0);
+        aiCol.addView(provStatus, pslp);
         aiCard.addView(aiCol, Ui.lpMatchWrap());
         content.addView(aiCard, Ui.lpMatchWrap());
         content.addView(Ui.space(c, 12));
@@ -239,7 +261,7 @@ public class SettingsScreen {
             String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
             aboutTag.setText("Versión " + (v == null ? "" : v));
         } catch (Exception ignored) {
-            aboutTag.setText("Versión 1.0.3");
+            aboutTag.setText("Versión 1.0.4");
         }
         Ui.textSize(aboutTag, 9f);
         aboutTag.setTextColor(Ui.INK_SOFT);
@@ -265,6 +287,7 @@ public class SettingsScreen {
         if (!apiKeyEdit.hasFocus()) apiKeyEdit.setText(prefs.aiApiKey());
         refreshToggles();
         rebuildLockSection();
+        if (!testingAi) hideProvStatus();
     }
 
     private void refreshToggles() {
@@ -371,12 +394,53 @@ public class SettingsScreen {
         host.refreshAll();
     }
 
+    private static String normalizeBase(String raw) {
+        String b = raw == null ? "" : raw.trim();
+        if (b.isEmpty()) return "";
+        if (!b.contains("://")) b = "https://" + b;
+        while (b.endsWith("/")) b = b.substring(0, b.length() - 1);
+        return b;
+    }
+
+    private static boolean looksLikeUrl(String b) {
+        String l = b == null ? "" : b.toLowerCase(java.util.Locale.ROOT);
+        if (!l.startsWith("http://") && !l.startsWith("https://")) return false;
+        int idx = l.indexOf("://");
+        String rest = l.substring(idx + 3);
+        return !rest.isEmpty() && !rest.startsWith("/");
+    }
+
+    private static String snippet(String s, int max) {
+        String t = s == null ? "" : s.replaceAll("\\s+", " ").trim();
+        if (t.length() > max) t = t.substring(0, Math.max(0, max - 1)) + "…";
+        return t;
+    }
+
+    private void showProvStatus(String msg, int mode) {
+        provStatus.setVisibility(View.VISIBLE);
+        provStatus.setText(msg);
+        int color = mode == 2 ? Ui.DANGER : mode == 1 ? 0xFF0B5A3C : Ui.INK_SOFT;
+        int bg = mode == 2 ? 0x1FB3261E : mode == 1 ? 0x1F0B5A3C : 0x1406150F;
+        provStatus.setTextColor(color);
+        provStatus.setBackground(Ui.roundRect(bg, 16, 1f, 0x33FFFFFF, c));
+    }
+
+    private void hideProvStatus() {
+        if (provStatus == null) return;
+        provStatus.setVisibility(View.GONE);
+        provStatus.setText("");
+    }
+
     private void saveProvider() {
-        String base = Ui.str(baseUrlEdit);
+        String base = normalizeBase(Ui.str(baseUrlEdit));
         String model = Ui.str(modelEdit);
         String key = Ui.str(apiKeyEdit);
         if (base.isEmpty() && model.isEmpty()) {
-            prefs.setAiCustom("", key, "");
+            prefs.setAiCustom("", "", "");
+            baseUrlEdit.setText("");
+            apiKeyEdit.setText("");
+            modelEdit.setText("");
+            hideProvStatus();
             hideKeyboard();
             host.toast("Proveedor propio vacío: se usará la IA gratuita");
             return;
@@ -385,14 +449,66 @@ public class SettingsScreen {
             host.toast("Escribe la URL base y el modelo");
             return;
         }
-        if (!base.startsWith("http://") && !base.startsWith("https://")) {
-            host.toast("La URL debe empezar con https://");
+        if (!looksLikeUrl(base)) {
+            host.toast("URL no válida. Ejemplo: https://api.openai.com/v1");
             return;
         }
         prefs.setAiCustom(base, key, model);
+        baseUrlEdit.setText(base);
         hideKeyboard();
         host.vibrate(12);
-        host.toast("Proveedor propio guardado");
+        host.toast("Proveedor guardado. Toca «Probar» para comprobarlo.");
+        showProvStatus("Guardado. Toca «Probar» para comprobar la conexión con tu proveedor.", 0);
+    }
+
+    private void testProvider() {
+        if (testingAi) return;
+        String base = normalizeBase(Ui.str(baseUrlEdit));
+        String model = Ui.str(modelEdit);
+        String key = Ui.str(apiKeyEdit);
+        hideKeyboard();
+        if (base.isEmpty() && model.isEmpty()) {
+            testingAi = true;
+            host.vibrate(8);
+            showProvStatus("Probando la IA gratuita (puede tardar unos segundos)…", 0);
+            AiClient.testFree(result -> {
+                testingAi = false;
+                if (result != null && result.text != null) {
+                    String svc = result.service == null ? "servicio gratuito" : result.service;
+                    showProvStatus("✓ IA gratuita funcionando (" + svc + "). Respondió: «"
+                            + snippet(result.text, 90) + "»", 1);
+                    host.vibrate(12);
+                } else {
+                    String d = result == null ? "sin respuesta" : (result.details != null && !result.details.isEmpty() ? result.details : result.error);
+                    showProvStatus("✗ La IA gratuita no respondió.\n" + (d == null ? "sin detalle" : d), 2);
+                    host.vibrate(16);
+                }
+            });
+            return;
+        }
+        if (base.isEmpty() || model.isEmpty()) {
+            host.toast("Escribe la URL base y el modelo");
+            return;
+        }
+        if (!looksLikeUrl(base)) {
+            host.toast("URL no válida. Ejemplo: https://api.openai.com/v1");
+            return;
+        }
+        testingAi = true;
+        host.vibrate(8);
+        showProvStatus("Probando tu proveedor…", 0);
+        AiClient.testCustom(base, key, model, result -> {
+            testingAi = false;
+            if (result != null && result.text != null) {
+                showProvStatus("✓ Conectado con " + model + ". Respondió: «"
+                        + snippet(result.text, 90) + "»", 1);
+                host.vibrate(12);
+            } else {
+                String d = result == null ? "sin respuesta" : (result.details != null && !result.details.isEmpty() ? result.details : result.error);
+                showProvStatus("✗ No se pudo conectar con tu proveedor.\n" + (d == null ? "sin detalle" : d), 2);
+                host.vibrate(16);
+            }
+        });
     }
 
     private void confirmResetCatalog() {

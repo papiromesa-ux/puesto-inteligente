@@ -71,22 +71,24 @@ public class AssistantScreen {
         // Encabezado
         LinearLayout header = Ui.row(c);
         LinearLayout titleCol = Ui.column(c);
-        TextView title = Ui.text(c, "Asistente", 24f, Ui.NEON);
-        TextView sub = Ui.text(c, "Voz y chat gratis · pedidos locales", 9.5f, Ui.NEON_DIM);
+        TextView title = Ui.text(c, "Asistente", 26f, Ui.NEON);
+        TextView sub = Ui.text(c, "Voz y chat · pedidos locales", 10.4f, Ui.NEON_DIM);
+        sub.setSingleLine(true);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
         titleCol.addView(title);
         titleCol.addView(Ui.space(c, 3));
         titleCol.addView(sub);
         header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ttsSlot = new FrameLayout(c);
-        header.addView(ttsSlot, Ui.lp(Ui.dp(c, 40), Ui.dp(c, 40)));
-        header.addView(Ui.space(c, 6));
-        header.addView(Ui.iconButton(c, "trash", 40, Ui.INK, 0xCCFFFFFF, v -> confirmClearChat()));
+        header.addView(ttsSlot, Ui.lp(Ui.dp(c, 46), Ui.dp(c, 46)));
+        header.addView(Ui.space(c, 7));
+        header.addView(Ui.iconButton(c, "trash", 46, Ui.INK, 0xCCFFFFFF, v -> confirmClearChat()));
         root.addView(header, Ui.lpMatchWrap());
-        root.addView(Ui.space(c, 6));
+        root.addView(Ui.space(c, 8));
 
         // Aviso de escucha
-        listenPill = Ui.textCenter(c, "● Escuchando… habla ahora", 10.5f, Ui.NEON);
-        listenPill.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+        listenPill = Ui.textCenter(c, "● Escuchando… habla ahora", 11.5f, Ui.NEON);
+        listenPill.setPadding(Ui.dp(c, 14), Ui.dp(c, 9), Ui.dp(c, 14), Ui.dp(c, 9));
         GradientDrawable pillBg = Ui.gradient(new int[]{Ui.DARK_PILL_2, Ui.DARK_PILL}, 100, 1, 0x99A8FF7A, c,
                 GradientDrawable.Orientation.TOP_BOTTOM);
         listenPill.setBackground(pillBg);
@@ -113,7 +115,7 @@ public class AssistantScreen {
         quickScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         quickScroll.setClipToPadding(false);
         quickRow = Ui.row(c);
-        quickRow.setPadding(Ui.dp(c, 1), Ui.dp(c, 6), Ui.dp(c, 1), Ui.dp(c, 6));
+        quickRow.setPadding(Ui.dp(c, 1), Ui.dp(c, 7), Ui.dp(c, 1), Ui.dp(c, 7));
         String[] chips = {
                 "¿Cuánto va el pedido?", "¿Cuánto vendí hoy?", "¿Quién me debe?", "¿Qué productos hay?",
                 "¿Cómo cambio un precio?", "¿Cómo activo el candado?", "Nuevo pedido para…"
@@ -121,8 +123,11 @@ public class AssistantScreen {
         for (int i = 0; i < chips.length; i++) {
             final String chipText = chips[i];
             TextView chip = Ui.chip(c, chipText, false, v -> onQuickChip(chipText));
+            Ui.textSize(chip, 12.6f);
+            chip.setPadding(Ui.dp(c, 18), Ui.dp(c, 11), Ui.dp(c, 18), Ui.dp(c, 11));
+            chip.setMinHeight(Ui.dp(c, 48));
             LinearLayout.LayoutParams lp = Ui.lpWrap();
-            if (i > 0) lp.setMargins(Ui.dp(c, 6), 0, 0, 0);
+            if (i > 0) lp.setMargins(Ui.dp(c, 7), 0, 0, 0);
             quickRow.addView(chip, lp);
         }
         quickScroll.addView(quickRow);
@@ -130,15 +135,15 @@ public class AssistantScreen {
 
         // Entrada
         GlassView inputBar = new GlassView(c);
-        inputBar.setRadius(28);
+        inputBar.setRadius(30);
         inputBar.setGlassColors(0xF7FBFFF6, 0xE6D7F6E0);
-        inputBar.setPadding(Ui.dp(c, 6), Ui.dp(c, 5), Ui.dp(c, 6), Ui.dp(c, 5));
+        inputBar.setPadding(Ui.dp(c, 7), Ui.dp(c, 6), Ui.dp(c, 7), Ui.dp(c, 6));
         LinearLayout inputRow = Ui.row(c);
         input = Ui.editPlain(c, "Escribe o pide algo…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        Ui.textSize(input, 13.5f);
+        Ui.textSize(input, 15f);
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        input.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10));
+        input.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12));
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
                 submit(Ui.str(input), false);
@@ -148,10 +153,10 @@ public class AssistantScreen {
         });
         inputRow.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         micSlot = new FrameLayout(c);
-        inputRow.addView(micSlot, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
-        inputRow.addView(Ui.space(c, 5));
-        FrameLayout send = Ui.iconButton(c, "send", 42, Ui.NEON, 0xFF0B5A3C, v -> submit(Ui.str(input), false));
-        inputRow.addView(send, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
+        inputRow.addView(micSlot, Ui.lp(Ui.dp(c, 48), Ui.dp(c, 48)));
+        inputRow.addView(Ui.space(c, 6));
+        FrameLayout send = Ui.iconButton(c, "send", 48, Ui.NEON, 0xFF0B5A3C, v -> submit(Ui.str(input), false));
+        inputRow.addView(send, Ui.lp(Ui.dp(c, 48), Ui.dp(c, 48)));
         inputBar.addView(inputRow, Ui.lpMatchWrap());
         LinearLayout.LayoutParams iblp = Ui.lpMatchWrap();
         iblp.setMargins(0, 0, 0, Ui.dp(c, 4));
@@ -181,7 +186,7 @@ public class AssistantScreen {
                     + "Puedes tocar el micrófono y decirme cosas como «3 manzanas verdes y 2 fresas», «quita 1 fresa», "
                     + "«nuevo pedido para Ana», «cuánto va el pedido» o «cuánto vendí hoy». "
                     + "También entiendo ventas, deudas, clientes y ayuda de la app sin internet. "
-                    + "Para preguntas generales uso IA gratuita en línea (puede saturarse).", false);
+                    + "Para preguntas generales uso IA en línea gratuita; si quieres usar tu propia IA, configúrala en Ajustes → IA y voz.", false);
         }
         for (ChatMsg m : msgs) addBubble(m.role, m.content, false);
         if (thinking) addBubble("assistant", "Pensando…", true);
@@ -193,18 +198,18 @@ public class AssistantScreen {
         final String body = text == null ? "" : text;
         LinearLayout row = Ui.row(c);
         row.setGravity(user ? Gravity.RIGHT : Gravity.LEFT);
-        TextView tv = Ui.text(c, body, 11f, user ? Ui.NEON : Ui.INK);
-        tv.setLineSpacing(0, 1.15f);
-        tv.setPadding(Ui.dp(c, 13), Ui.dp(c, 10), Ui.dp(c, 13), Ui.dp(c, 10));
-        tv.setMaxWidth((int) (c.getResources().getDisplayMetrics().widthPixels * 0.80f));
-        tv.setMaxLines(80);
+        TextView tv = Ui.text(c, body, 12.8f, user ? Ui.NEON : Ui.INK);
+        tv.setLineSpacing(0, 1.18f);
+        tv.setPadding(Ui.dp(c, 15), Ui.dp(c, 12), Ui.dp(c, 15), Ui.dp(c, 12));
+        tv.setMaxWidth((int) (c.getResources().getDisplayMetrics().widthPixels * 0.86f));
+        tv.setMaxLines(90);
         if (user) {
-            GradientDrawable bg = Ui.gradient(new int[]{Ui.DARK_PILL_2, Ui.DARK_PILL}, 22, 1, 0x66A8FF7A, c,
+            GradientDrawable bg = Ui.gradient(new int[]{Ui.DARK_PILL_2, Ui.DARK_PILL}, 24, 1, 0x66A8FF7A, c,
                     GradientDrawable.Orientation.TOP_BOTTOM);
             tv.setBackground(bg);
             tv.setElevation(Ui.dp(c, 1));
         } else {
-            GradientDrawable bg = Ui.gradient(new int[]{0xF7FFFFFF, 0xE0D7F6E0}, 22, 1, 0x99FFFFFF, c,
+            GradientDrawable bg = Ui.gradient(new int[]{0xF7FFFFFF, 0xE0D7F6E0}, 24, 1, 0x99FFFFFF, c,
                     GradientDrawable.Orientation.TOP_BOTTOM);
             tv.setBackground(bg);
             tv.setElevation(Ui.dp(c, 1));
@@ -221,7 +226,7 @@ public class AssistantScreen {
         }
         row.addView(tv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams rlp = Ui.lpMatchWrap();
-        rlp.setMargins(0, Ui.dp(c, 4), 0, Ui.dp(c, 4));
+        rlp.setMargins(0, Ui.dp(c, 5), 0, Ui.dp(c, 5));
         chatBox.addView(row, rlp);
     }
 
@@ -295,16 +300,18 @@ public class AssistantScreen {
             ChatMsg m = all.get(i);
             history.add(("user".equals(m.role) ? "U: " : "A: ") + m.content);
         }
-        AiClient.ask(text, history, true, (answer, provider) -> {
+        AiClient.ask(text, history, true, result -> {
             thinking = false;
             String out;
-            if (answer != null && !answer.trim().isEmpty()) {
-                out = answer.trim();
+            if (result != null && result.text != null && !result.text.trim().isEmpty()) {
+                out = result.text.trim();
             } else {
-                out = "No pude conectar con la IA en línea gratuita en este momento (puede estar saturada o sin internet). "
-                        + "Lo local sigue funcionando sin conexión: puedo armar pedidos («3 manzanas verdes y 2 fresas»), "
-                        + "consultar ventas («cuánto vendí hoy»), deudas («quién me debe») y ayudarte con la app («cómo activo el candado»). "
-                        + "Si quieres respuestas generales más estables, configura tu propio proveedor en Ajustes → IA y voz.";
+                String why = result == null || result.error == null ? "" : result.error.trim();
+                if (why.endsWith(".")) why = why.substring(0, why.length() - 1);
+                out = "No pude conectar con la IA en línea." + (why.isEmpty() ? "" : " Motivo: " + why + ".")
+                        + " Revisa tu conexión o tu proveedor en Ajustes → IA y voz (botón «Probar»). "
+                        + "Mientras tanto, lo local sigue funcionando sin conexión: «3 manzanas verdes y 2 fresas», "
+                        + "«cuánto vendí hoy», «quién me debe» o «cómo activo el candado».";
             }
             appendAndRender("assistant", out);
             if (viaVoice) speakIfEnabled(out);
@@ -348,11 +355,11 @@ public class AssistantScreen {
 
     private void setMicUi(boolean isListening) {
         micSlot.removeAllViews();
-        FrameLayout btn = Ui.iconButton(c, isListening ? "stop" : "mic", 42,
+        FrameLayout btn = Ui.iconButton(c, isListening ? "stop" : "mic", 48,
                 isListening ? 0xFFB3261E : Ui.NEON,
                 isListening ? 0xFFD9FFAF : 0xFF0B5A3C,
                 v -> onMicTap());
-        micSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(c, 42), Ui.dp(c, 42)));
+        micSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48)));
     }
 
     private void onMicTap() {
@@ -507,13 +514,13 @@ public class AssistantScreen {
     private void refreshTtsUi() {
         ttsSlot.removeAllViews();
         boolean on = prefs.ttsEnabled();
-        FrameLayout btn = Ui.iconButton(c, on ? "volume" : "volume_off", 40, Ui.INK, 0xCCFFFFFF, v -> {
+        FrameLayout btn = Ui.iconButton(c, on ? "volume" : "volume_off", 46, Ui.INK, 0xCCFFFFFF, v -> {
             prefs.setTtsEnabled(!prefs.ttsEnabled());
             host.vibrate(8);
             refreshTtsUi();
             host.toast(prefs.ttsEnabled() ? "Voz activada" : "Voz desactivada");
         });
-        ttsSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)));
+        ttsSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(c, 46), Ui.dp(c, 46)));
     }
 
     private void ensureTts() {
