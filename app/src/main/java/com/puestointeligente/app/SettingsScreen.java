@@ -46,7 +46,7 @@ public class SettingsScreen {
         LinearLayout titleRow = Ui.row(c);
         LinearLayout tcol = Ui.column(c);
         TextView title = Ui.text(c, "Ajustes", 24f, Ui.NEON);
-        TextView sub = Ui.text(c, "Tu puesto, tu catálogo y tu privacidad", 9.5f, Ui.NEON_DIM);
+        TextView sub = Ui.text(c, "Tu puesto, tu catálogo y tu privacidad", 10.2f, Ui.NEON_DIM);
         tcol.addView(title);
         tcol.addView(Ui.space(c, 3));
         tcol.addView(sub);
@@ -120,11 +120,11 @@ public class SettingsScreen {
         GlassView catCard = card();
         LinearLayout catCol = Ui.column(c);
         TextView catDesc = Ui.text(c, "Toca un producto para cambiar su precio (por ejemplo, la fresa de $1.00 a $1.50), su nombre, unidad o icono. "
-                + "También puedes agregar, borrar, reordenar productos y administrar categorías.", 10.3f, Ui.INK_SOFT);
-        catDesc.setLineSpacing(0, 1.12f);
+                + "También puedes agregar, borrar, reordenar productos y administrar categorías.", 10.8f, Ui.INK_SOFT);
+        catDesc.setLineSpacing(0, 1.14f);
         catCol.addView(catDesc);
         catCol.addView(Ui.space(c, 6));
-        TextView catStat = Ui.text(c, store.allActiveProducts().size() + " productos activos · " + store.categories().size() + " categorías", 9f, Ui.INK_MUTE);
+        TextView catStat = Ui.text(c, store.allActiveProducts().size() + " productos activos · " + store.categories().size() + " categorías", 10.2f, Ui.INK_MUTE);
         catCol.addView(catStat);
         catCol.addView(Ui.space(c, 12));
         LinearLayout catBtns = Ui.row(c);
@@ -152,7 +152,7 @@ public class SettingsScreen {
 
         LinearLayout localRow = Ui.row(c);
         localRow.addView(rowTexts("Asistente local", "Pedidos, ventas, clientes y ayuda sin internet"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView freeTag = Ui.textCenter(c, "GRATIS", 8.5f, Ui.NEON);
+        TextView freeTag = Ui.textCenter(c, "GRATIS", 9.5f, Ui.NEON);
         freeTag.setPadding(Ui.dp(c, 9), Ui.dp(c, 5), Ui.dp(c, 9), Ui.dp(c, 5));
         freeTag.setBackground(Ui.pill(0xFF073B29, 1, 0x66A8FF7A, c));
         localRow.addView(freeTag);
@@ -226,7 +226,7 @@ public class SettingsScreen {
         content.addView(sectionHeader("DATOS Y PRIVACIDAD", "Nada sale de este teléfono"), Ui.lpMatchWrap());
         GlassView privacyCard = card();
         LinearLayout pcol = Ui.column(c);
-        pcol.addView(rowTexts("Todo local", "Pedidos, fotos cifradas con AES-256 y chat viven solo en este teléfono. Sin cuentas, sin nube y excluidos de respaldos."), Ui.lpMatchWrap());
+        pcol.addView(rowTexts("Todo local", "Pedidos, fotos y chat viven solo en este teléfono, en almacenamiento privado de la app. Sin cuentas, sin nube y excluidos de respaldos."), Ui.lpMatchWrap());
         pcol.addView(Ui.space(c, 11));
         pcol.addView(rowTexts("Capturas bloqueadas", "La app oculta su vista previa en recientes y evita capturas de pantalla."), Ui.lpMatchWrap());
         pcol.addView(Ui.space(c, 12));
@@ -239,16 +239,16 @@ public class SettingsScreen {
             String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
             aboutTag.setText("Versión " + (v == null ? "" : v));
         } catch (Exception ignored) {
-            aboutTag.setText("Versión 1.0.2");
+            aboutTag.setText("Versión 1.0.3");
         }
-        aboutTag.setTextSize(9f);
+        Ui.textSize(aboutTag, 9f);
         aboutTag.setTextColor(Ui.INK_SOFT);
         dataBtns.addView(aboutTag);
         pcol.addView(dataBtns, Ui.lpMatchWrap());
         privacyCard.addView(pcol, Ui.lpMatchWrap());
         content.addView(privacyCard, Ui.lpMatchWrap());
         content.addView(Ui.space(c, 14));
-        TextView footer = Ui.textCenter(c, "Hecho con cariño para vendedores de frutas 🍎", 9.5f, Ui.NEON_DIM);
+        TextView footer = Ui.textCenter(c, "Hecho con cariño para vendedores de frutas 🍎", 10.2f, Ui.NEON_DIM);
         content.addView(footer, Ui.lpMatchWrap());
         if (s[0] == 0) s[0]++;
 
@@ -280,16 +280,17 @@ public class SettingsScreen {
         boolean on = prefs.lockEnabled();
 
         if (!on) {
-            LinearLayout pinRow = Ui.row(c);
-            pinRow.addView(rowTexts("Bloquear la app", "Desactivado · cualquiera puede abrir la app"),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            pinRow.addView(Ui.darkButton(c, "Activar candado", v -> host.openPinSetup()));
-            col.addView(pinRow, Ui.lpMatchWrap());
+            col.addView(rowTexts("Bloquear la app", "Desactivado · cualquiera puede abrir la app"), Ui.lpMatchWrap());
+            col.addView(Ui.space(c, 10));
+            TextView enable = Ui.darkButton(c, "Activar candado", v -> host.openPinSetup());
+            col.addView(enable, Ui.lpMatchWrap());
             col.addView(Ui.space(c, 8));
             col.addView(hint("Al activarlo desbloqueas con la huella, el rostro o el PIN/patrón de tu teléfono. "
                     + "Creas además un PIN de respaldo de 4 a 8 números y un código de recuperación. "
-                    + "La app se bloquea al salir y oculta su vista previa en recientes."));
+                    + "La app se bloquea al salir, oculta su vista previa en recientes y pide desbloqueo para entrar a Fotos."));
         } else {
+            col.addView(hint("Con el candado activo, entrar a Fotos también pide tu huella, rostro o PIN del teléfono."));
+            col.addView(Ui.space(c, 11));
             boolean sysOn = prefs.systemUnlock();
             boolean deviceLock = host.hasDeviceLock();
             boolean modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
@@ -339,8 +340,8 @@ public class SettingsScreen {
             LinearLayout offRow = Ui.row(c);
             offRow.addView(rowTexts("Quitar candado", "Desactiva el PIN y el bloqueo del teléfono en la app"),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView offBtn = Ui.textCenter(c, "Quitar", 11.5f, Ui.DANGER);
-            offBtn.setPadding(Ui.dp(c, 15), Ui.dp(c, 9), Ui.dp(c, 15), Ui.dp(c, 9));
+            TextView offBtn = Ui.textCenter(c, "Quitar", 12.5f, Ui.DANGER);
+            offBtn.setPadding(Ui.dp(c, 16), Ui.dp(c, 10), Ui.dp(c, 16), Ui.dp(c, 10));
             offBtn.setBackground(Ui.ripple(Ui.pill(0x33B3261E, 1, 0x66B3261E, c), 0x33B3261E));
             offBtn.setOnClickListener(v -> host.disableLockWithConfirm());
             offRow.addView(offBtn);
@@ -458,9 +459,9 @@ public class SettingsScreen {
     private View sectionHeader(String title, String subtitle) {
         LinearLayout col = Ui.column(c);
         col.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 6));
-        TextView t = Ui.text(c, title, 11f, Ui.NEON);
+        TextView t = Ui.text(c, title, 12.5f, Ui.NEON);
         t.setLetterSpacing(0.12f);
-        TextView s = Ui.text(c, subtitle, 9.2f, Ui.NEON_DIM);
+        TextView s = Ui.text(c, subtitle, 10.2f, Ui.NEON_DIM);
         col.addView(t);
         col.addView(Ui.space(c, 2));
         col.addView(s);
@@ -476,22 +477,22 @@ public class SettingsScreen {
     }
 
     private TextView label(String text) {
-        TextView tv = Ui.text(c, text, 9.5f, Ui.INK_MUTE);
+        TextView tv = Ui.text(c, text, 10.5f, Ui.INK_MUTE);
         tv.setLetterSpacing(0.06f);
         return tv;
     }
 
     private TextView hint(String text) {
-        TextView tv = Ui.text(c, text, 9f, Ui.INK_SOFT);
-        tv.setLineSpacing(0, 1.1f);
+        TextView tv = Ui.text(c, text, 10.2f, Ui.INK_SOFT);
+        tv.setLineSpacing(0, 1.12f);
         return tv;
     }
 
     private LinearLayout rowTexts(String title, String subtitle) {
         LinearLayout col = Ui.column(c);
-        TextView t = Ui.text(c, title, 11.5f, Ui.INK);
-        TextView s = Ui.text(c, subtitle, 9f, Ui.INK_SOFT);
-        s.setLineSpacing(0, 1.08f);
+        TextView t = Ui.text(c, title, 12.5f, Ui.INK);
+        TextView s = Ui.text(c, subtitle, 10.2f, Ui.INK_SOFT);
+        s.setLineSpacing(0, 1.1f);
         col.addView(t);
         col.addView(Ui.space(c, 3));
         col.addView(s);
@@ -499,8 +500,8 @@ public class SettingsScreen {
     }
 
     private TextView togglePill(boolean on, String onLabel, String offLabel, View.OnClickListener click) {
-        TextView tv = Ui.textCenter(c, on ? onLabel : offLabel, 9.5f, on ? Ui.NEON : Ui.INK);
-        tv.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+        TextView tv = Ui.textCenter(c, on ? onLabel : offLabel, 10.5f, on ? Ui.NEON : Ui.INK);
+        tv.setPadding(Ui.dp(c, 13), Ui.dp(c, 9), Ui.dp(c, 13), Ui.dp(c, 9));
         tv.setClickable(true);
         tv.setFocusable(true);
         tv.setElevation(Ui.dp(c, 1));

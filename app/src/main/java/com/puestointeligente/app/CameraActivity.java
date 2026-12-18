@@ -48,7 +48,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Cámara privada dentro de la app: fotos y videos solo se guardan cifrados en almacenamiento interno. */
+/** Cámara privada dentro de la app: fotos y videos solo se guardan en el almacenamiento privado de la app. */
 public class CameraActivity extends Activity {
     private static final String TAG = "CameraActivity";
     private static final int REQ_PERM = 401;
@@ -189,14 +189,14 @@ public class CameraActivity extends Activity {
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 8));
 
-        FrameLayout closeBtn = glassCircleButton("close", 46, v -> finish());
+        FrameLayout closeBtn = glassCircleButton("close", 50, v -> finish());
         closeBtn.setContentDescription("Cerrar cámara");
         topBar.addView(closeBtn);
 
         LinearLayout titleCol = Ui.column(this);
         titleCol.setGravity(Gravity.CENTER);
-        TextView title = Ui.textCenter(this, "Cámara privada", 12.5f, Color.WHITE);
-        subtitle = Ui.textCenter(this, "Foto cifrada · solo en esta app", 8.2f, 0xCCFFFFFF);
+        TextView title = Ui.textCenter(this, "Cámara privada", 14.5f, Color.WHITE);
+        subtitle = Ui.textCenter(this, "Foto privada · solo en esta app", 10f, 0xCCFFFFFF);
         titleCol.addView(title);
         titleCol.addView(Ui.space(this, 2));
         titleCol.addView(subtitle);
@@ -205,10 +205,10 @@ public class CameraActivity extends Activity {
         topBar.addView(titleCol, tclp);
 
         flashBtnSlot = new FrameLayout(this);
-        topBar.addView(flashBtnSlot, Ui.lp(Ui.dp(this, 46), Ui.dp(this, 46)));
+        topBar.addView(flashBtnSlot, Ui.lp(Ui.dp(this, 50), Ui.dp(this, 50)));
         topBar.addView(Ui.space(this, 8));
         switchBtnSlot = new FrameLayout(this);
-        topBar.addView(switchBtnSlot, Ui.lp(Ui.dp(this, 46), Ui.dp(this, 46)));
+        topBar.addView(switchBtnSlot, Ui.lp(Ui.dp(this, 50), Ui.dp(this, 50)));
 
         FrameLayout.LayoutParams tblp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -220,14 +220,14 @@ public class CameraActivity extends Activity {
         bottomBar.setGravity(Gravity.CENTER_HORIZONTAL);
         bottomBar.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 18));
 
-        hintText = Ui.textCenter(this, "Toca el botón para capturar", 9.5f, 0xE6FFFFFF);
+        hintText = Ui.textCenter(this, "Toca el botón para capturar", 11.5f, 0xE6FFFFFF);
         bottomBar.addView(hintText);
         bottomBar.addView(Ui.space(this, 10));
 
         LinearLayout shutterRow = Ui.row(this);
         shutterRow.setGravity(Gravity.CENTER);
         FrameLayout timerSlot = new FrameLayout(this);
-        timerText = Ui.textCenter(this, "00:00", 11f, 0xFFFFFFFF);
+        timerText = Ui.textCenter(this, "00:00", 13f, 0xFFFFFFFF);
         timerText.setVisibility(View.INVISIBLE);
         timerSlot.addView(timerText, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
@@ -249,7 +249,7 @@ public class CameraActivity extends Activity {
         shutterInner.setLayoutParams(new FrameLayout.LayoutParams(Ui.dp(this, 54), Ui.dp(this, 54), Gravity.CENTER));
         shutterBtn.addView(shutterInner);
         shutterBtn.setOnClickListener(v -> onShutter());
-        shutterRow.addView(shutterBtn, Ui.lp(Ui.dp(this, 76), Ui.dp(this, 76)));
+        shutterRow.addView(shutterBtn, Ui.lp(Ui.dp(this, 84), Ui.dp(this, 84)));
         shutterRow.addView(Ui.space(this, 14));
         // Espacio simétrico al temporizador
         FrameLayout lockSlot = new FrameLayout(this);
@@ -303,10 +303,10 @@ public class CameraActivity extends Activity {
         scol.addView(new GlyphView(this, "lock", 30, Ui.INK),
                 new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
         scol.addView(Ui.space(this, 10));
-        savingText = Ui.textCenter(this, "Guardando foto cifrada…", 11f, Ui.INK);
+        savingText = Ui.textCenter(this, "Guardando foto…", 13.5f, Ui.INK);
         scol.addView(savingText);
         saveCard.addView(scol, Ui.lpMatchWrap());
-        savingOverlay.addView(saveCard, new FrameLayout.LayoutParams(Ui.dp(this, 250),
+        savingOverlay.addView(saveCard, new FrameLayout.LayoutParams(Ui.dp(this, 310),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         root.addView(savingOverlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -352,8 +352,8 @@ public class CameraActivity extends Activity {
     }
 
     private TextView modeButton(String label, View.OnClickListener click) {
-        TextView btn = Ui.textCenter(this, label, 11f, 0xCCFFFFFF);
-        btn.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8));
+        TextView btn = Ui.textCenter(this, label, 13.5f, 0xCCFFFFFF);
+        btn.setPadding(Ui.dp(this, 22), Ui.dp(this, 10), Ui.dp(this, 22), Ui.dp(this, 10));
         btn.setClickable(true);
         btn.setFocusable(true);
         btn.setOnClickListener(click);
@@ -396,7 +396,7 @@ public class CameraActivity extends Activity {
         flashBtnSlot.removeAllViews();
         boolean front = lensFacing == CameraCharacteristics.LENS_FACING_FRONT;
         boolean usable = flashAvailable && !front && !videoMode;
-        FrameLayout btn = glassCircleButton("flash", 46, v -> toggleFlash());
+        FrameLayout btn = glassCircleButton("flash", 50, v -> toggleFlash());
         GlyphView gv = (btn.getChildCount() > 0 && btn.getChildAt(0) instanceof GlyphView) ? (GlyphView) btn.getChildAt(0) : null;
         if (gv != null) gv.setTint(usable && flashEnabled ? Ui.NEON_GREEN : (usable ? Color.WHITE : 0x66FFFFFF));
         if (usable && flashEnabled) {
@@ -408,21 +408,21 @@ public class CameraActivity extends Activity {
             if (gv != null) gv.setTint(Ui.NEON_GREEN);
         }
         if (!usable) btn.setAlpha(0.45f);
-        flashBtnSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
+        flashBtnSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(this, 50), Ui.dp(this, 50)));
     }
 
     private void updateSwitchButton() {
         switchBtnSlot.removeAllViews();
-        FrameLayout btn = glassCircleButton("flip", 46, v -> switchLens());
+        FrameLayout btn = glassCircleButton("flip", 50, v -> switchLens());
         if (!(hasBack && hasFront) || recording || saving) btn.setAlpha(0.4f);
-        switchBtnSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(this, 46), Ui.dp(this, 46)));
+        switchBtnSlot.addView(btn, new FrameLayout.LayoutParams(Ui.dp(this, 50), Ui.dp(this, 50)));
     }
 
     private void updateModeUi() {
         // Estilo de los botones Foto / Video
         styleModeButton(photoModeBtn, !videoMode);
         styleModeButton(videoModeBtn, videoMode);
-        subtitle.setText(videoMode ? "Video cifrado · solo en esta app" : "Foto cifrada · solo en esta app");
+        subtitle.setText(videoMode ? "Video privado · solo en esta app" : "Foto privada · solo en esta app");
         float alpha = (recording || saving) ? 0.45f : 1f;
         modeToggle.setAlpha(alpha);
         updateFlashButton();
@@ -947,7 +947,7 @@ public class CameraActivity extends Activity {
         final byte[] jpeg = bytes;
         final boolean mirror = lensFacing == CameraCharacteristics.LENS_FACING_FRONT;
         mainHandler.post(() -> {
-            if (savingText != null) savingText.setText("Guardando foto cifrada…");
+            if (savingText != null) savingText.setText("Guardando foto…");
             if (savingOverlay != null) savingOverlay.setVisibility(View.VISIBLE);
         });
         final Context appCtx = getApplicationContext();
@@ -973,7 +973,7 @@ public class CameraActivity extends Activity {
         capturing = false;
         if (savingOverlay != null) savingOverlay.setVisibility(View.GONE);
         if (r != null && r.ok()) {
-            toast("Foto guardada cifrada");
+            toast("Foto guardada en Fotos privadas");
             Intent data = new Intent();
             data.putExtra("media_kind", "photo");
             data.putExtra("photo_file", r.photo.filename);
@@ -1168,7 +1168,7 @@ public class CameraActivity extends Activity {
     private void beginSaveVideo(final File f, final long duration) {
         saving = true;
         capturing = false;
-        if (savingText != null) savingText.setText("Guardando video cifrado…");
+        if (savingText != null) savingText.setText("Guardando video…");
         if (savingOverlay != null) savingOverlay.setVisibility(View.VISIBLE);
         updateModeUi();
         final Context appCtx = getApplicationContext();
@@ -1184,7 +1184,7 @@ public class CameraActivity extends Activity {
         if (savingOverlay != null) savingOverlay.setVisibility(View.GONE);
         updateModeUi();
         if (r != null && r.ok()) {
-            toast("Video guardado cifrado");
+            toast("Video guardado en Fotos privadas");
             Intent data = new Intent();
             data.putExtra("media_kind", "video");
             data.putExtra("photo_file", r.photo.filename);

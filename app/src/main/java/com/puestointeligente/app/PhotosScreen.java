@@ -28,11 +28,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Galería privada: fotos y videos cifrados, importación desde el teléfono y borrado de originales. */
+/** Galería privada: fotos y videos guardados solo en la app, importación desde el teléfono y borrado de originales. */
 public class PhotosScreen {
     private final MainActivity host;
     private final Context c;
     private final Store store = Store.get();
+    private final Prefs prefs = Prefs.get();
 
     private final LinearLayout root;
     private final TextView countLabel;
@@ -48,7 +49,7 @@ public class PhotosScreen {
 
         LinearLayout titleCol = Ui.column(c);
         TextView title = Ui.text(c, "Fotos y videos privados", 24f, Ui.NEON);
-        TextView sub = Ui.text(c, "Cámara propia e importados · cifrados en tu teléfono", 9.5f, Ui.NEON_DIM);
+        TextView sub = Ui.text(c, "Cámara propia e importados · privados en tu teléfono", 10.5f, Ui.NEON_DIM);
         titleCol.addView(title);
         titleCol.addView(Ui.space(c, 3));
         titleCol.addView(sub);
@@ -59,25 +60,28 @@ public class PhotosScreen {
         GlassView privacy = new GlassView(c);
         privacy.setRadius(22);
         privacy.setGlassColors(0xF2F7FFF2, 0xE0D3F4DD);
-        privacy.setPadding(Ui.dp(c, 12), Ui.dp(c, 11), Ui.dp(c, 12), Ui.dp(c, 11));
+        privacy.setPadding(Ui.dp(c, 13), Ui.dp(c, 12), Ui.dp(c, 13), Ui.dp(c, 12));
         LinearLayout prow = Ui.row(c);
         FrameLayout shieldWrap = new FrameLayout(c);
         GradientDrawable sg = new GradientDrawable();
         sg.setShape(GradientDrawable.OVAL);
         sg.setColor(0xFF0B5A3C);
         shieldWrap.setBackground(sg);
-        shieldWrap.addView(new GlyphView(c, "shield", 21, Ui.NEON),
-                new FrameLayout.LayoutParams(Ui.dp(c, 21), Ui.dp(c, 21), Gravity.CENTER));
-        prow.addView(shieldWrap, Ui.lp(Ui.dp(c, 38), Ui.dp(c, 38)));
+        shieldWrap.addView(new GlyphView(c, "shield", 23, Ui.NEON),
+                new FrameLayout.LayoutParams(Ui.dp(c, 23), Ui.dp(c, 23), Gravity.CENTER));
+        prow.addView(shieldWrap, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
         LinearLayout pcol = Ui.column(c);
-        TextView ptitle = Ui.text(c, "Privacidad real", 11.5f, Ui.INK);
-        TextView pdesc = Ui.text(c, "Fotos y videos cifrados con AES-256 y guardados solo dentro de la app. No van a la galería, no se respaldan y no se suben a internet.", 9.3f, Ui.INK_SOFT);
-        pdesc.setLineSpacing(0, 1.08f);
+        TextView ptitle = Ui.text(c, prefs.lockEnabled() ? "Privados y bajo llave" : "Privados en tu teléfono", 12.5f, Ui.INK);
+        String ptext = prefs.lockEnabled()
+                ? "Se guardan solo dentro de la app: no van a la galería, no se respaldan y no se suben a internet. Para entrar aquí se pide tu huella, rostro o bloqueo del teléfono."
+                : "Se guardan solo dentro de la app: no van a la galería, no se respaldan y no se suben a internet. Activa el candado en Ajustes para protegerlos con tu bloqueo del teléfono.";
+        TextView pdesc = Ui.text(c, ptext, 10.3f, Ui.INK_SOFT);
+        pdesc.setLineSpacing(0, 1.1f);
         pcol.addView(ptitle);
         pcol.addView(Ui.space(c, 3));
         pcol.addView(pdesc);
         LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        pclp.setMargins(Ui.dp(c, 10), 0, 0, 0);
+        pclp.setMargins(Ui.dp(c, 11), 0, 0, 0);
         prow.addView(pcol, pclp);
         privacy.addView(prow, Ui.lpMatchWrap());
         root.addView(privacy, Ui.lpMatchWrap());
@@ -100,7 +104,7 @@ public class PhotosScreen {
         root.addView(Ui.space(c, 10));
 
         LinearLayout countRow = Ui.row(c);
-        countLabel = Ui.text(c, "0 FOTOS Y VIDEOS", 10f, Ui.NEON_DIM);
+        countLabel = Ui.text(c, "0 FOTOS Y VIDEOS", 11.5f, Ui.NEON_DIM);
         countLabel.setLetterSpacing(0.08f);
         countRow.addView(countLabel);
         root.addView(countRow, Ui.lpMatchWrap());
@@ -128,20 +132,20 @@ public class PhotosScreen {
         if (dark) btn.setGlassColors(Ui.GLASS_DARK_TOP, Ui.GLASS_DARK_BOTTOM);
         else btn.setGlassColors(0xF2F7FFF2, 0xE0D3F4DD);
         btn.setInteractive(true);
-        btn.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12));
+        btn.setPadding(Ui.dp(c, 13), Ui.dp(c, 13), Ui.dp(c, 13), Ui.dp(c, 13));
         LinearLayout row = Ui.row(c);
         row.setGravity(Gravity.CENTER);
         int ink = dark ? Ui.NEON : Ui.INK;
-        row.addView(new GlyphView(c, glyph, 19, ink));
+        row.addView(new GlyphView(c, glyph, 22, ink));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(Ui.dp(c, 8), 0, 0, 0);
-        TextView tv = Ui.text(c, label, 12.5f, ink);
+        TextView tv = Ui.text(c, label, 14f, ink);
         tv.setSingleLine(true);
         row.addView(tv, lp);
         btn.addView(row, Ui.lpWrap());
         btn.setOnClickListener(click);
-        btn.setMinimumHeight(Ui.dp(c, 48));
+        btn.setMinimumHeight(Ui.dp(c, 56));
         return btn;
     }
 
@@ -176,8 +180,8 @@ public class PhotosScreen {
                     new FrameLayout.LayoutParams(Ui.dp(c, 28), Ui.dp(c, 28), Gravity.CENTER));
             col.addView(ic, Ui.lp(Ui.dp(c, 58), Ui.dp(c, 58)));
             col.addView(Ui.space(c, 12));
-            TextView t = Ui.textCenter(c, "Aún no hay fotos ni videos privados", 13f, Ui.INK);
-            TextView d = Ui.textCenter(c, "Toma fotos o videos con la cámara de arriba, o importa los que ya tengas en tu teléfono. Se guardan cifrados aquí mismo y solo tú puedes verlos.", 10f, Ui.INK_SOFT);
+            TextView t = Ui.textCenter(c, "Aún no hay fotos ni videos privados", 14f, Ui.INK);
+            TextView d = Ui.textCenter(c, "Toma fotos o videos con la cámara de arriba, o importa los que ya tengas en tu teléfono. Se guardan aquí mismo, fuera de tu galería, y solo se abren desde esta app.", 11f, Ui.INK_SOFT);
             d.setLineSpacing(0, 1.1f);
             col.addView(t);
             col.addView(Ui.space(c, 6));
@@ -248,7 +252,7 @@ public class PhotosScreen {
             badge.setPadding(Ui.dp(c, 6), Ui.dp(c, 3), Ui.dp(c, 7), Ui.dp(c, 3));
             badge.addView(new GlyphView(c, "play", 9, Ui.NEON),
                     Ui.lp(Ui.dp(c, 9), Ui.dp(c, 9)));
-            TextView dur = Ui.text(c, formatDuration(photo.durationMs), 8.5f, 0xFFFFFFFF);
+            TextView dur = Ui.text(c, formatDuration(photo.durationMs), 9.8f, 0xFFFFFFFF);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             dlp.setMargins(Ui.dp(c, 4), 0, 0, 0);
@@ -309,7 +313,7 @@ public class PhotosScreen {
         imageWrap.setClipToOutline(true);
         int maxH = (int) (screenH * (isVideo ? 0.46f : 0.58f));
         imageWrap.setMinimumHeight(Ui.dp(c, isVideo ? 190 : 220));
-        final TextView loading = Ui.textCenter(c, isVideo ? "Descifrando video…" : "Descifrando…", 10f, Ui.NEON_DIM);
+        final TextView loading = Ui.textCenter(c, isVideo ? "Abriendo video…" : "Abriendo foto…", 11f, Ui.NEON_DIM);
 
         final File videoTmp;
         if (isVideo) {
@@ -349,7 +353,7 @@ public class PhotosScreen {
                         iv.setImageBitmap(bmp);
                     } else {
                         loading.setVisibility(View.VISIBLE);
-                        loading.setText("No se pudo descifrar esta foto.");
+                        loading.setText("No se pudo abrir esta foto.");
                     }
                 });
             });
@@ -382,7 +386,7 @@ public class PhotosScreen {
                     if (isFinishingHost()) return;
                     imageWrap.removeAllViews();
                     if (!ok || videoTmp == null || !videoTmp.exists()) {
-                        TextView err = Ui.textCenter(c, "No se pudo descifrar este video.", 10f, 0xFFFFFFFF);
+                        TextView err = Ui.textCenter(c, "No se pudo abrir este video.", 11f, 0xFFFFFFFF);
                         imageWrap.addView(err, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
                         return;
@@ -491,8 +495,8 @@ public class PhotosScreen {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.addView(new GlyphView(c, "gallery", 34, Ui.INK), Ui.lp(Ui.dp(c, 34), Ui.dp(c, 34)));
         col.addView(Ui.space(c, 12));
-        TextView status = Ui.textCenter(c, "Importando 1 de " + list.size() + "…", 13f, Ui.INK);
-        TextView detail = Ui.textCenter(c, "Copiando y cifrando en tu bóveda privada", 9.5f, Ui.INK_SOFT);
+        TextView status = Ui.textCenter(c, "Importando 1 de " + list.size() + "…", 14f, Ui.INK);
+        TextView detail = Ui.textCenter(c, "Copiando a tu carpeta privada", 11f, Ui.INK_SOFT);
         col.addView(status);
         col.addView(Ui.space(c, 5));
         col.addView(detail);
@@ -589,7 +593,7 @@ public class PhotosScreen {
         LinearLayout col = Ui.column(c);
         col.addView(Ui.text(c, "¿Borrar los originales?", 18f, Ui.INK));
         col.addView(Ui.space(c, 8));
-        TextView desc = Ui.text(c, "Ya están guardados cifrados dentro de la app. Si los borras de la galería de tu teléfono, solo quedarán aquí como material de trabajo.", 10.5f, Ui.INK_SOFT);
+        TextView desc = Ui.text(c, "Ya están guardados dentro de la app. Si los borras de la galería de tu teléfono, solo quedarán aquí como material de trabajo.", 11.5f, Ui.INK_SOFT);
         desc.setLineSpacing(0, 1.12f);
         col.addView(desc);
         col.addView(Ui.space(c, 16));

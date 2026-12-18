@@ -135,7 +135,7 @@ public class AssistantScreen {
         inputBar.setPadding(Ui.dp(c, 6), Ui.dp(c, 5), Ui.dp(c, 6), Ui.dp(c, 5));
         LinearLayout inputRow = Ui.row(c);
         input = Ui.editPlain(c, "Escribe o pide algo…", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setTextSize(13.5f);
+        Ui.textSize(input, 13.5f);
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
         input.setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10));

@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
@@ -35,17 +36,18 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Fotos y videos privados: se guardan cifrados con AES-GCM dentro de filesDir/private_photos.
- * La llave vive en el Android Keystore del teléfono. Nada se sube ni se copia a la galería.
+ * Fotos y videos privados: viven en filesDir/private_photos, una carpeta interna de la app
+ * a la que no llega la galería ni otros archivos. No se suben a internet ni entran en respaldos.
+ * Para entrar a la pestaña Fotos se pide el desbloqueo del teléfono (huella, rostro o PIN/patrón).
  *
- * Formato PIF1: foto cifrada en bloque (compatible con versiones anteriores).
- * Formato PIF2: archivo grande (videos) cifrado por bloques de 128 KB para no llenar la memoria.
+ * Los archivos nuevos se guardan tal cual (rápido y sin fallos de llaves). Los archivos viejos
+ * cifrados con versiones anteriores (PIF1 fotos / PIF2 videos) se siguen pudiendo abrir.
  */
 public final class PhotoStore {
     private static final String TAG = "PhotoStore";
     private static final String KEY_ALIAS = "puesto_private_photos_v1";
-    private static final int MAGIC_PIF1 = 0x50494631; // "PIF1"
-    private static final int MAGIC_PIF2 = 0x50494632; // "PIF2"
+    private static final int MAGIC_PIF1 = 0x50494631; // "PIF1" (formato viejo cifrado)
+    private static final int MAGIC_PIF2 = 0x50494632; // "PIF2" (formato viejo cifrado por bloques)
     private static final int MAX_STORED_DIM = 2048;
     private static final int STREAM_CHUNK = 128 * 1024;
 
@@ -82,7 +84,7 @@ public final class PhotoStore {
     }
 
     // ------------------------------------------------------------------
-    // Llave del Keystore (se repara sola si quedó dañada o invalidada)
+    // Archivos antiguos cifrados: solo lectura de compatibilidad
     // ------------------------------------------------------------------
 
     private static synchronized SecretKey loadOrCreateKey() throws Exception {
@@ -95,11 +97,10 @@ public final class PhotoStore {
                     SecretKey k = ((KeyStore.SecretKeyEntry) e).getSecretKey();
                     if (k != null) return k;
                 }
-                // La entrada existe pero no sirve: se borra para generar una nueva.
                 try { ks.deleteEntry(KEY_ALIAS); } catch (Exception ignored) {}
             }
         } catch (Exception e) {
-            Log.e(TAG, "La llave privada no se pudo leer; se regenerará", e);
+            Log.e(TAG, "La llave antigua no se pudo leer; se regenerará", e);
             try { ks.deleteEntry(KEY_ALIAS); } catch (Exception ignored) {}
         }
         try {
@@ -130,8 +131,35 @@ public final class PhotoStore {
         }
     }
 
+    private static byte[] chunkIv(byte[] base, int counter) {
+        byte[] iv = new byte[12];
+        System.arraycopy(base, 0, iv, 0, 8);
+        iv[8] = (byte) (counter >>> 24);
+        iv[9] = (byte) (counter >>> 16);
+        iv[10] = (byte) (counter >>> 8);
+        iv[11] = (byte) counter;
+        return iv;
+    }
+
+    /** true si el archivo empieza con el formato cifrado de versiones anteriores. */
+    private static boolean isLegacyEncrypted(File f) {
+        try (FileInputStream in = new FileInputStream(f)) {
+            byte[] b = new byte[4];
+            int n = 0;
+            while (n < 4) {
+                int r = in.read(b, n, 4 - n);
+                if (r < 0) return false;
+                n += r;
+            }
+            int magic = ((b[0] & 0xFF) << 24) | ((b[1] & 0xFF) << 16) | ((b[2] & 0xFF) << 8) | (b[3] & 0xFF);
+            return magic == MAGIC_PIF1 || magic == MAGIC_PIF2;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // ------------------------------------------------------------------
-    // Cifrado / descifrado
+    // Escritura y lectura de archivos
     // ------------------------------------------------------------------
 
     private static void writeInt(FileOutputStream out, int v) throws IOException {
@@ -163,80 +191,73 @@ public final class PhotoStore {
         }
     }
 
-    /** Cifra bytes (formato PIF1) y los guarda con el nombre indicado. */
-    private static void encryptBytesOrThrow(Context c, byte[] plain, String filename) throws Exception {
-        SecretKey key = loadOrCreateKey();
-        byte[] iv = new byte[12];
-        new SecureRandom().nextBytes(iv);
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
-        byte[] ct = cipher.doFinal(plain);
+    /** Guarda bytes tal cual en la carpeta privada (primero en un temporal y luego lo renombra). */
+    private static void writeBytesOrThrow(Context c, byte[] data, String filename) throws IOException {
         File tmp = new File(photosDir(c), filename + ".tmp");
         File out = new File(photosDir(c), filename);
         try (FileOutputStream fos = new FileOutputStream(tmp)) {
-            writeInt(fos, MAGIC_PIF1);
-            fos.write(iv);
-            fos.write(ct);
+            fos.write(data);
             fos.getFD().sync();
         }
         replaceFile(tmp, out);
     }
 
-    /** Compatibilidad: devuelve true si pudo cifrar y guardar. */
-    public static boolean encryptToFile(Context c, byte[] plain, String filename) {
-        try {
-            encryptBytesOrThrow(c, plain, filename);
-            return true;
-        } catch (Throwable e) {
-            Log.e(TAG, "No se pudo cifrar " + filename, e);
-            new File(photosDir(c), filename + ".tmp").delete();
-            return false;
-        }
-    }
-
-    private static byte[] chunkIv(byte[] base, int counter) {
-        byte[] iv = new byte[12];
-        System.arraycopy(base, 0, iv, 0, 8);
-        iv[8] = (byte) (counter >>> 24);
-        iv[9] = (byte) (counter >>> 16);
-        iv[10] = (byte) (counter >>> 8);
-        iv[11] = (byte) counter;
-        return iv;
-    }
-
-    /** Cifra un archivo por bloques (formato PIF2) sin cargarlo completo en memoria. */
-    private static void encryptFilePif2(File src, File out, SecretKey key) throws Exception {
-        File tmp = new File(out.getParentFile(), out.getName() + ".tmp");
-        try (FileInputStream in = new FileInputStream(src);
+    /** Copia un archivo a la carpeta privada sin cargarlo entero en memoria. */
+    private static void copyFileToPrivate(Context c, File src, String filename) throws IOException {
+        File tmp = new File(photosDir(c), filename + ".tmp");
+        File out = new File(photosDir(c), filename);
+        try (InputStream in = new BufferedInputStream(new FileInputStream(src), 64 * 1024);
              FileOutputStream fos = new FileOutputStream(tmp)) {
-            byte[] baseIv = new byte[12];
-            new SecureRandom().nextBytes(baseIv);
-            DataOutputStream dos = new DataOutputStream(new BufferedOutputStream(fos, 64 * 1024));
-            dos.writeInt(MAGIC_PIF2);
-            dos.write(baseIv);
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            byte[] buf = new byte[STREAM_CHUNK];
-            int n, counter = 0;
-            while ((n = in.read(buf)) > 0) {
-                cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, chunkIv(baseIv, counter++)));
-                byte[] ct = cipher.doFinal(buf, 0, n);
-                dos.writeInt(ct.length);
-                dos.write(ct);
-            }
-            dos.writeInt(0);
-            dos.flush();
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
             fos.getFD().sync();
-        } catch (Exception e) {
+        } catch (IOException e) {
             tmp.delete();
             throw e;
         }
         replaceFile(tmp, out);
     }
 
-    /** Descifra (PIF1 o PIF2) hacia un archivo temporal en claro. Devuelve true si tuvo éxito. */
+    private static void copyFile(File src, File dest) throws IOException {
+        File parent = dest.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        try (InputStream in = new BufferedInputStream(new FileInputStream(src), 64 * 1024);
+             FileOutputStream out = new FileOutputStream(dest)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.getFD().sync();
+        }
+    }
+
+    /** Compatibilidad: guarda los bytes en claro en la carpeta privada. Devuelve true si pudo. */
+    public static boolean encryptToFile(Context c, byte[] plain, String filename) {
+        try {
+            writeBytesOrThrow(c, plain, filename);
+            return true;
+        } catch (Throwable e) {
+            Log.e(TAG, "No se pudo guardar " + filename, e);
+            new File(photosDir(c), filename + ".tmp").delete();
+            return false;
+        }
+    }
+
+    /** Pasa una foto o video privado a un archivo temporal para verlo. Devuelve true si tuvo éxito. */
     public static boolean decryptToFile(Context c, String filename, File dest) {
         File f = new File(photosDir(c), filename);
         if (!f.exists()) return false;
+        if (!isLegacyEncrypted(f)) {
+            try {
+                copyFile(f, dest);
+                return true;
+            } catch (Throwable e) {
+                Log.e(TAG, "No se pudo leer " + filename, e);
+                if (dest.exists()) dest.delete();
+                return false;
+            }
+        }
+        // Archivo cifrado de una versión anterior: se descifra solo para poder mostrarlo.
         try (DataInputStream dis = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 64 * 1024))) {
             int magic = dis.readInt();
             SecretKey key = loadOrCreateKey();
@@ -275,16 +296,26 @@ public final class PhotoStore {
                 }
                 return true;
             }
-            Log.e(TAG, "Formato desconocido al descifrar " + filename);
+            Log.e(TAG, "Formato desconocido al abrir " + filename);
             return false;
         } catch (Throwable e) {
-            Log.e(TAG, "No se pudo descifrar " + filename, e);
+            Log.e(TAG, "No se pudo abrir el archivo antiguo " + filename, e);
             if (dest.exists()) dest.delete();
             return false;
         }
     }
 
     public static byte[] decryptFile(Context c, String filename) {
+        File f = new File(photosDir(c), filename);
+        if (!f.exists()) return null;
+        if (!isLegacyEncrypted(f)) {
+            try {
+                return readAll(f);
+            } catch (Throwable e) {
+                Log.e(TAG, "No se pudo leer " + filename, e);
+                return null;
+            }
+        }
         File tmp = null;
         try {
             tmp = File.createTempFile("dec", ".bin", c.getCacheDir());
@@ -322,7 +353,7 @@ public final class PhotoStore {
         return sample;
     }
 
-    /** Carga y descifra un bitmap optimizado para el tamaño pedido. */
+    /** Carga un bitmap optimizado para el tamaño pedido. */
     public static Bitmap loadBitmap(Context c, String filename, int maxSize) {
         String key = cacheKey(filename, maxSize);
         Bitmap cached = CACHE.get(key);
@@ -447,19 +478,19 @@ public final class PhotoStore {
         String filename = prefix + "_" + System.currentTimeMillis() + "_"
                 + (1000 + new SecureRandom().nextInt(9000)) + ".pi";
         try {
-            encryptBytesOrThrow(c, jpeg, filename);
+            writeBytesOrThrow(c, jpeg, filename);
         } catch (Throwable e) {
-            Log.e(TAG, "No se pudo cifrar la imagen", e);
+            Log.e(TAG, "No se pudo guardar la imagen", e);
             new File(photosDir(c), filename + ".tmp").delete();
-            return SaveResult.fail("no se pudo cifrar en este teléfono");
+            return SaveResult.fail("no se pudo guardar en el teléfono");
         }
         if (thumb != null) {
             try {
-                encryptBytesOrThrow(c, thumb, filename + ".thumb");
+                writeBytesOrThrow(c, thumb, filename + ".thumb");
             } catch (Throwable e) {
                 Log.w(TAG, "No se pudo guardar la miniatura", e);
                 deleteFile(c, filename);
-                return SaveResult.fail("no se pudo cifrar la miniatura");
+                return SaveResult.fail("no se pudo guardar la miniatura");
             }
         }
         Photo p = Store.get().addPhoto(filename, "", kind, durationMs);
@@ -559,18 +590,17 @@ public final class PhotoStore {
         }
     }
 
-    /** Cifra un video (archivo temporal MP4) y lo registra como video privado. */
+    /** Guarda un video (archivo temporal MP4) en la carpeta privada y lo registra. */
     public static SaveResult saveVideoFile(Context c, File src, long durationMs, String prefix) {
         if (src == null || !src.exists() || src.length() < 512) return SaveResult.fail("el video quedó vacío");
         String filename = (prefix == null ? "video" : prefix) + "_" + System.currentTimeMillis() + "_"
                 + (1000 + new SecureRandom().nextInt(9000)) + ".pi";
-        File out = new File(photosDir(c), filename);
         try {
-            encryptFilePif2(src, out, loadOrCreateKey());
+            copyFileToPrivate(c, src, filename);
         } catch (Throwable t) {
-            Log.e(TAG, "No se pudo cifrar el video", t);
+            Log.e(TAG, "No se pudo guardar el video", t);
             new File(photosDir(c), filename + ".tmp").delete();
-            out.delete();
+            new File(photosDir(c), filename).delete();
             return SaveResult.fail(describe(t));
         }
         byte[] thumb = null;
@@ -581,7 +611,7 @@ public final class PhotoStore {
         }
         if (thumb != null) {
             try {
-                encryptBytesOrThrow(c, thumb, filename + ".thumb");
+                writeBytesOrThrow(c, thumb, filename + ".thumb");
             } catch (Throwable t) {
                 Log.w(TAG, "No se pudo guardar la miniatura del video", t);
                 new File(photosDir(c), filename + ".thumb").delete();

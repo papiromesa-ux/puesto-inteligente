@@ -61,6 +61,15 @@ public final class Ui {
 
     private static Typeface FONT;
 
+    /** Escala general de letras para que todo se lea bien en la calle y con el sol. */
+    public static final float FONT_SCALE = 1.24f;
+
+    public static float sp(float v) { return v * FONT_SCALE; }
+
+    public static void textSize(TextView tv, float sp) {
+        if (tv != null) tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(sp));
+    }
+
     public static Typeface font(Context c) {
         if (FONT == null) {
             FONT = c.getApplicationContext().getResources().getFont(R.font.archivo_black);
@@ -76,7 +85,7 @@ public final class Ui {
     public static TextView text(Context c, CharSequence s, float sp, int color) {
         TextView tv = new TextView(c);
         tv.setText(s);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(sp));
         tv.setTextColor(color);
         tv.setTypeface(font(c));
         tv.setIncludeFontPadding(false);
@@ -137,18 +146,20 @@ public final class Ui {
     public static FrameLayout iconButton(Context c, String glyph, float sizeDp, int tintColor, int fill,
                                          View.OnClickListener click) {
         FrameLayout f = new FrameLayout(c);
-        int s = dp(c, sizeDp);
+        float finalSize = Math.max(sizeDp, 44f);
+        int s = dp(c, finalSize);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(fill);
-        bg.setStroke(Math.max(1, dp(c, 0.8f)), 0x55FFFFFF);
+        bg.setStroke(Math.max(1, dp(c, 1.0f)), 0x66FFFFFF);
         f.setBackground(ripple(bg, 0x44FFFFFF));
-        int inner = Math.round(sizeDp * 0.56f);
+        float innerDp = Math.max(24f, finalSize * 0.60f);
+        int innerPx = dp(c, innerDp);
+        GlyphView g = new GlyphView(c, glyph, innerDp, tintColor);
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(innerPx, innerPx, Gravity.CENTER);
+        f.addView(g, glp);
         f.setMinimumWidth(s);
         f.setMinimumHeight(s);
-        GlyphView g = new GlyphView(c, glyph, inner, tintColor);
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(dp(c, inner), dp(c, inner), Gravity.CENTER);
-        f.addView(g, glp);
         f.setClickable(true);
         f.setFocusable(true);
         if (click != null) f.setOnClickListener(click);
@@ -216,9 +227,13 @@ public final class Ui {
 
     /** Botón pastilla verde oscuro con letras fosforescentes. */
     public static TextView darkButton(Context c, String label, View.OnClickListener click) {
-        TextView tv = textCenter(c, label, 13f, NEON);
-        pad(tv, 18, 12, 18, 12);
-        bg(tv, ripple(pill(DARK_PILL, 1, 0x55EDFFE2, c), 0x55EDFFE2));
+        TextView tv = textCenter(c, label, 13.5f, NEON);
+        pad(tv, 17, 14, 17, 14);
+        tv.setMinHeight(dp(c, 54));
+        tv.setGravity(Gravity.CENTER);
+        tv.setMaxLines(2);
+        tv.setLineSpacing(0, 1.02f);
+        bg(tv, ripple(pill(DARK_PILL, 1.1f, 0x66EDFFE2, c), 0x55EDFFE2));
         tv.setOnClickListener(click);
         tv.setElevation(dp(c, 2));
         return tv;
@@ -226,9 +241,13 @@ public final class Ui {
 
     /** Botón pastilla claro (vidrio) con letras negras. */
     public static TextView lightButton(Context c, String label, View.OnClickListener click) {
-        TextView tv = textCenter(c, label, 12.5f, INK);
-        pad(tv, 16, 11, 16, 11);
-        bg(tv, ripple(gradient(new int[]{0xFFFFFFFF, 0xFFDDF7E2}, 100, 1, 0xCCFFFFFF, c,
+        TextView tv = textCenter(c, label, 13f, INK);
+        pad(tv, 15, 13, 15, 13);
+        tv.setMinHeight(dp(c, 52));
+        tv.setGravity(Gravity.CENTER);
+        tv.setMaxLines(2);
+        tv.setLineSpacing(0, 1.02f);
+        bg(tv, ripple(gradient(new int[]{0xFFFFFFFF, 0xFFDDF7E2}, 100, 1.1f, 0xCCFFFFFF, c,
                 GradientDrawable.Orientation.TOP_BOTTOM), 0x5506150F));
         tv.setOnClickListener(click);
         tv.setElevation(dp(c, 1));
@@ -236,17 +255,19 @@ public final class Ui {
     }
 
     public static TextView chip(Context c, String label, boolean selected, View.OnClickListener click) {
-        TextView tv = textCenter(c, label, 11.5f, selected ? NEON : INK);
-        pad(tv, 14, 8, 14, 8);
+        TextView tv = textCenter(c, label, 12f, selected ? NEON : INK);
+        pad(tv, 16, 10, 16, 10);
+        tv.setMinHeight(dp(c, 44));
+        tv.setGravity(Gravity.CENTER);
         GradientDrawable g;
         if (selected) {
-            g = gradient(new int[]{DARK_PILL_2, DARK_PILL}, 100, 1.2f, 0x99A8FF7A, c,
+            g = gradient(new int[]{DARK_PILL_2, DARK_PILL}, 100, 1.4f, 0x99A8FF7A, c,
                     GradientDrawable.Orientation.TOP_BOTTOM);
             tv.setElevation(dp(c, 3));
         } else {
-            g = gradient(new int[]{0xE6FFFFFF, 0xC8D7F5DF}, 100, 1, 0x99FFFFFF, c,
+            g = gradient(new int[]{0xE6FFFFFF, 0xC8D7F5DF}, 100, 1.1f, 0x99FFFFFF, c,
                     GradientDrawable.Orientation.TOP_BOTTOM);
-            tv.setElevation(0);
+            tv.setElevation(dp(c, 1));
         }
         bg(tv, ripple(g, selected ? 0x55A8FF7A : 0x4406150F));
         if (click != null) tv.setOnClickListener(click);
@@ -259,8 +280,8 @@ public final class Ui {
         String label = paid ? "PAGADO" : draft ? "EN CURSO" : "PENDIENTE";
         int textColor = paid || draft ? INK : NEON;
         int fill = paid ? 0xFFB4FF86 : draft ? 0xCCFFFFFF : DARK_PILL;
-        TextView tv = textCenter(c, label, 9f, textColor);
-        pad(tv, 10, 5, 10, 5);
+        TextView tv = textCenter(c, label, 10.5f, textColor);
+        pad(tv, 12, 7, 12, 7);
         tv.setBackground(pill(fill, 1, paid || draft ? 0x6606150F : 0x66A8FF7A, c));
         tv.setLetterSpacing(0.06f);
         return tv;
@@ -268,7 +289,7 @@ public final class Ui {
 
     public static EditText edit(Context c, String hint, int inputType) {
         EditText e = new EditText(c);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(15f));
         e.setTextColor(INK);
         e.setHintTextColor(INK_MUTE);
         e.setTypeface(font(c));
@@ -277,7 +298,8 @@ public final class Ui {
         e.setInputType(inputType);
         e.setSingleLine(true);
         e.setBackground(roundRect(0xCCFFFFFF, 18, 1.2f, 0xCCFFFFFF, c));
-        e.setPadding(dp(c, 16), dp(c, 13), dp(c, 16), dp(c, 13));
+        e.setPadding(dp(c, 16), dp(c, 15), dp(c, 16), dp(c, 15));
+        e.setMinHeight(dp(c, 56));
         e.setSelectAllOnFocus(false);
         return e;
     }

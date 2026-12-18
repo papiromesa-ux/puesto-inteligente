@@ -36,7 +36,8 @@ public final class AiClient {
             "Datos de la app: se tocan los productos para sumar y la cantidad verde para restar; «Nuevo pedido» pide el nombre del cliente; " +
             "«Cobrar» permite guardar pagado o pendiente y calcular el vuelto. El catálogo se edita en Ajustes → Catálogo (precios, nombres, agregar, borrar, ordenar y categorías). " +
             "Los pedidos guardados están en la pestaña Pedidos: buscar por cliente, ver detalle, editar, repetir, marcar pagado, compartir recibo o eliminar. " +
-            "Las fotos se toman con la cámara propia en la pestaña Fotos, quedan cifradas solo en el teléfono y no van a la galería ni a internet. " +
+            "Las fotos y videos se toman con la cámara propia en la pestaña Fotos, quedan guardados en privado solo en el teléfono (nunca en la galería ni en internet) y con el candado activo piden tu huella, rostro o PIN del teléfono para entrar. " +
+            "La calculadora (botón «Calculadora» arriba del catálogo) sirve para contar bandejas o bolsas por precio, ver el total y pasar la cuenta al pedido actual. " +
             "El candado se activa en Ajustes → Candado y privacidad con contraseña de 4 a 8 números, código de recuperación y huella o rostro. " +
             "El asistente local entiende comandos como «3 manzanas verdes y 2 fresas», «quita 1 fresa», «nuevo pedido para Ana», «cuánto va el pedido», «cuánto vendí hoy» o «cómo cambio un precio». " +
             "Si el usuario pide una acción de la app, oriéntalo con pasos concretos. Si es una pregunta general, respóndela directo.";

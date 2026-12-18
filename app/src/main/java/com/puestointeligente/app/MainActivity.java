@@ -28,6 +28,7 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -80,11 +81,16 @@ public class MainActivity extends Activity {
     private AssistantScreen assistant;
     private SettingsScreen settings;
     private CatalogScreen catalog;
+    private CalculatorScreen calculator;
 
     private Runnable pendingMicCallback;
     private boolean launchingCamera = false;
     private boolean pendingLock = false;
     private boolean locked = false;
+    /** true mientras la capa de bloqueo es solo para entrar a Fotos (no bloquea toda la app). */
+    private boolean photosGate = false;
+    /** true cuando el usuario ya desbloqueó para ver Fotos; se reinicia al salir de Fotos. */
+    private boolean photosUnlocked = false;
     private boolean biometricPromptShowing = false;
     private boolean suppressDevicePrompt = false;
     private boolean launchingDeviceCredential = false;
@@ -163,12 +169,14 @@ public class MainActivity extends Activity {
             item.setPadding(Ui.dp(this, 3), Ui.dp(this, 6), Ui.dp(this, 3), Ui.dp(this, 6));
             item.setClickable(true);
             item.setFocusable(true);
-            GlyphView icon = new GlyphView(this, TAB_ICONS[i], 22, Ui.INK);
+            GlyphView icon = new GlyphView(this, TAB_ICONS[i], 24, Ui.INK);
             item.addView(icon);
             item.addView(Ui.space(this, 3));
-            TextView label = Ui.textCenter(this, TAB_LABELS[i], 8.2f, Ui.INK);
+            TextView label = Ui.textCenter(this, TAB_LABELS[i], 9.2f, Ui.INK);
             label.setSingleLine(true);
             label.setMaxLines(1);
+            // Se ajusta solo entre 8 y 12 sp para que «Asistente» y las demás quepan en teléfonos angostos.
+            label.setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1, TypedValue.COMPLEX_UNIT_SP);
             item.addView(label, Ui.lpMatchWrap());
             item.setOnClickListener(v -> {
                 vibrate(8);
@@ -194,7 +202,8 @@ public class MainActivity extends Activity {
     private GlassView navGlassHolder;
 
     private void updateNavSelection() {
-        String selected = "catalog".equals(currentTab) ? "settings" : currentTab;
+        String selected = "catalog".equals(currentTab) ? "settings"
+                : "calculator".equals(currentTab) ? "home" : currentTab;
         for (int i = 0; i < TABS.length; i++) {
             boolean on = TABS[i].equals(selected);
             GradientDrawable g;
@@ -268,7 +277,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (locked) return;
+        if (locked) {
+            if (photosGate) cancelPhotosGate();
+            return;
+        }
         if ("catalog".equals(currentTab)) {
             navigate("settings");
             return;
@@ -286,6 +298,38 @@ public class MainActivity extends Activity {
 
     public void navigate(String dest) {
         if (dest == null) dest = "home";
+        // Fotos privadas: si el candado está activo, pide desbloqueo del teléfono antes de mostrar nada.
+        if ("photos".equals(dest) && !"photos".equals(currentTab) && prefs.lockEnabled() && !photosUnlocked) {
+            requestPhotosGate();
+            return;
+        }
+        navigateInternal(dest);
+    }
+
+    private void requestPhotosGate() {
+        if (locked || isFinishing()) return;
+        if (assistant != null) assistant.cancelListening();
+        photosGate = true;
+        showLockOverlay();
+    }
+
+    private void cancelPhotosGate() {
+        photosGate = false;
+        hideLockOverlay();
+    }
+
+    /** Se llama al desbloquear (huella, rostro, credencial del teléfono o PIN). */
+    private void onLockUnlocked() {
+        boolean gate = photosGate;
+        photosGate = false;
+        hideLockOverlay();
+        if (gate) {
+            photosUnlocked = true;
+            navigateInternal("photos");
+        }
+    }
+
+    private void navigateInternal(String dest) {
         if (assistant != null && "assistant".equals(currentTab) && !"assistant".equals(dest)) {
             assistant.cancelListening();
         }
@@ -321,6 +365,12 @@ public class MainActivity extends Activity {
                 else settings.refresh();
                 v = settings.view();
                 break;
+            case "calculator":
+                currentTab = "calculator";
+                if (calculator == null) calculator = new CalculatorScreen(this);
+                else calculator.refresh();
+                v = calculator.view();
+                break;
             default:
                 currentTab = "home";
                 if (home == null) home = new HomeScreen(this);
@@ -328,6 +378,7 @@ public class MainActivity extends Activity {
                 v = home.view();
                 break;
         }
+        if (!"photos".equals(dest)) photosUnlocked = false;
         hideKeyboardRoot();
         screenContainer.removeAllViews();
         screenContainer.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -348,6 +399,7 @@ public class MainActivity extends Activity {
         if (photos != null) photos.refresh();
         if (settings != null) settings.refresh();
         if (catalog != null) catalog.refresh();
+        if (calculator != null) calculator.refresh();
     }
 
     public void onChatCleared() {
@@ -370,6 +422,8 @@ public class MainActivity extends Activity {
             return;
         }
         if (assistant != null) assistant.cancelListening();
+        photosGate = false;
+        photosUnlocked = false;
         showLockOverlay();
     }
 
@@ -381,14 +435,18 @@ public class MainActivity extends Activity {
         suppressDevicePrompt = false;
         hiddenKeyboard();
         Ui.dismissAllDialogs();
+        final boolean gate = photosGate;
         final boolean systemFirst = systemUnlockActive();
-        lockOverlay = new LockOverlay(this, systemFirst, new LockOverlay.Listener() {
+        lockOverlay = new LockOverlay(this, systemFirst, gate, new LockOverlay.Listener() {
             @Override public void onUnlocked() {
-                hideLockOverlay();
+                onLockUnlocked();
             }
             @Override public void onUseSystemUnlock() {
                 suppressDevicePrompt = false;
                 promptDeviceUnlock();
+            }
+            @Override public void onCancelled() {
+                cancelPhotosGate();
             }
         });
         root.addView(lockOverlay.view(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -404,6 +462,7 @@ public class MainActivity extends Activity {
     private void hideLockOverlay() {
         locked = false;
         pendingLock = false;
+        photosGate = false;
         biometricPromptShowing = false;
         launchingDeviceCredential = false;
         suppressDevicePrompt = false;
@@ -615,8 +674,10 @@ public class MainActivity extends Activity {
         try {
             final CancellationSignal signal = new CancellationSignal();
             BiometricPrompt.Builder b = new BiometricPrompt.Builder(this)
-                    .setTitle(enabling ? "Activar bloqueo del teléfono" : "Desbloquear " + prefs.appName())
+                    .setTitle(enabling ? "Activar bloqueo del teléfono"
+                            : photosGate ? "Desbloquear Fotos privadas" : "Desbloquear " + prefs.appName())
                     .setSubtitle(enabling ? "Confirma tu identidad para usar el bloqueo de tu teléfono"
+                            : photosGate ? "Usa tu huella, rostro o el PIN/patrón de tu teléfono para ver tus fotos"
                             : "Usa tu huella, rostro o el PIN/patrón de tu teléfono");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -646,7 +707,7 @@ public class MainActivity extends Activity {
                         if (settings != null) settings.refresh();
                     } else {
                         vibrate(14);
-                        hideLockOverlay();
+                        onLockUnlocked();
                     }
                 }
 
@@ -698,8 +759,11 @@ public class MainActivity extends Activity {
             KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
             if (km == null) return null;
             return km.createConfirmDeviceCredentialIntent(
-                    enabling ? "Activar bloqueo del teléfono" : "Desbloquear " + prefs.appName(),
-                    enabling ? "Confirma el bloqueo de tu teléfono" : "Usa tu PIN, patrón o contraseña del teléfono");
+                    enabling ? "Activar bloqueo del teléfono"
+                            : photosGate ? "Desbloquear Fotos privadas" : "Desbloquear " + prefs.appName(),
+                    enabling ? "Confirma el bloqueo de tu teléfono"
+                            : photosGate ? "Usa tu PIN, patrón o contraseña del teléfono para ver tus fotos"
+                            : "Usa tu PIN, patrón o contraseña del teléfono");
         } catch (Exception e) {
             return null;
         }
@@ -758,7 +822,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Abre el selector del teléfono para importar fotos y videos a la bóveda privada. */
+    /** Abre el selector del teléfono para importar fotos y videos a la carpeta privada de la app. */
     public void pickMedia() {
         if (locked) return;
         try {
@@ -939,8 +1003,8 @@ public class MainActivity extends Activity {
             if (photos != null) photos.refresh();
             if (resultCode == RESULT_OK) {
                 String kind = data == null ? null : data.getStringExtra("media_kind");
-                toast("video".equals(kind) ? "Video guardado cifrado en Fotos y videos privados"
-                        : "Foto guardada cifrada en Fotos y videos privados");
+                toast("video".equals(kind) ? "Video guardado en Fotos privadas"
+                        : "Foto guardada en Fotos privadas");
             }
         } else if (requestCode == REQ_PICK_MEDIA) {
             launchingCamera = false;
@@ -990,7 +1054,7 @@ public class MainActivity extends Activity {
                     if (settings != null) settings.refresh();
                 } else {
                     vibrate(14);
-                    hideLockOverlay();
+                    onLockUnlocked();
                 }
             } else {
                 suppressDevicePrompt = true;
@@ -1145,17 +1209,17 @@ public class MainActivity extends Activity {
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(Ui.space(MainActivity.this, 6));
 
-            row.addView(Ui.iconButton(MainActivity.this, "minus", 30, Ui.INK, 0xCCFFFFFF, v -> {
+            row.addView(Ui.iconButton(MainActivity.this, "minus", 34, Ui.INK, 0xCCFFFFFF, v -> {
                 vibrate(10);
-                store.addItem(d.id, it.productId, -1);
+                store.changeItemQty(d.id, it.id, -1);
                 render();
             }));
-            TextView qty = Ui.textCenter(MainActivity.this, String.valueOf(it.qty), 12f, Ui.INK);
-            qty.setMinWidth(Ui.dp(MainActivity.this, 28));
+            TextView qty = Ui.textCenter(MainActivity.this, String.valueOf(it.qty), 13f, Ui.INK);
+            qty.setMinWidth(Ui.dp(MainActivity.this, 30));
             row.addView(qty, Ui.lpWrap());
-            row.addView(Ui.iconButton(MainActivity.this, "plus", 30, Ui.NEON, 0xFF0B5A3C, v -> {
+            row.addView(Ui.iconButton(MainActivity.this, "plus", 34, Ui.NEON, 0xFF0B5A3C, v -> {
                 vibrate(10);
-                store.addItem(d.id, it.productId, 1);
+                store.changeItemQty(d.id, it.id, 1);
                 render();
             }));
             return row;

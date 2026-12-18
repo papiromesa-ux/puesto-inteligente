@@ -254,14 +254,16 @@ public class LocalBrain {
                 || n.startsWith("anda a ");
         if (!go) return null;
         String dest;
-        if (n.contains("foto") || n.contains("camara")) dest = "photos";
+        if (n.contains("foto") || n.contains("camara") || n.contains("video")) dest = "photos";
+        else if (n.contains("calculadora") || n.contains("calcular") || n.contains("cuentas rapidas")) dest = "calculator";
         else if (n.contains("catalogo") || n.contains("editar producto") || n.contains("productos")) dest = "catalog";
         else if (n.contains("historial") || n.contains("pedido")) dest = "orders";
         else if (n.contains("ajuste") || n.contains("configur")) dest = "settings";
         else if (n.contains("asistente") || n.contains("ia") || n.contains("chat")) dest = "assistant";
         else if (n.contains("inicio") || n.contains("vender") || n.contains("caja") || n.contains("puesto")) dest = "home";
         else return null;
-        Reply r = Reply.handled("Abriendo " + (dest.equals("photos") ? "Fotos privadas" : dest.equals("catalog") ? "Catálogo"
+        Reply r = Reply.handled("Abriendo " + (dest.equals("photos") ? "Fotos privadas" : dest.equals("calculator") ? "Calculadora"
+                : dest.equals("catalog") ? "Catálogo"
                 : dest.equals("orders") ? "Historial de pedidos" : dest.equals("settings") ? "Ajustes"
                 : dest.equals("assistant") ? "Asistente" : "Pedido") + "…");
         r.navigate = dest;
@@ -301,13 +303,19 @@ public class LocalBrain {
         }
         if (n.contains("foto") || n.contains("camara") || n.contains("video") || n.contains("importar") || n.contains("galeria")) {
             return Reply.handled("Pestaña Fotos → «Abrir cámara»: toma fotos o cambia a «Video» abajo del obturador para grabar (hasta 5 minutos). " +
-                    "Con «Importar» pasas fotos y videos de tu galería a la bóveda cifrada y luego puedes borrar los originales. " +
-                    "Todo queda cifrado dentro de la app, no aparece en tu galería y no se sube a ningún lado.");
+                    "Con «Importar» pasas fotos y videos de tu galería a la carpeta privada de la app y luego puedes borrar los originales. " +
+                    "Todo queda guardado en privado dentro de la app, no aparece en tu galería y no se sube a ningún lado. " +
+                    "Si tienes el candado activo, al entrar a Fotos te pide tu huella, rostro o el PIN/patrón de tu teléfono.");
+        }
+        if (n.contains("calculadora") || n.contains("multiplicar") || n.contains("contar bandeja") || n.contains("sacar cuenta")) {
+            return Reply.handled("Abre la Calculadora con el botón verde «Calculadora» arriba del catálogo (o dime «abre la calculadora»). " +
+                    "Elige un producto del catálogo o escribe uno, ajusta el precio y la cantidad de bandejas o bolsas; la calculadora suma todo. " +
+                    "Con «Pasar al pedido» esa cuenta se agrega al pedido actual.");
         }
         if (n.contains("candado") || n.contains("bloqueo") || n.contains("contrasena") || n.contains("clave") || n.contains("huella") || n.contains("rostro") || n.contains("face") || n.contains("pin")) {
             return Reply.handled("Para bloquear la app: Ajustes → Candado y privacidad → «Activar candado». Creas un PIN de respaldo de 4 a 8 números " +
                     "y recibes un código de recuperación. Para entrar usas la huella, el rostro o el PIN/patrón de tu teléfono, igual que en las apps de Google; " +
-                    "el PIN de la app es el respaldo.");
+                    "el PIN de la app es el respaldo. Con el candado activo, entrar a Fotos también pide ese desbloqueo.");
         }
         if (n.contains("historial") || n.contains("buscar pedido") || n.contains("ver pedidos") || n.contains("pedidos guardados")) {
             return Reply.handled("Pestaña Pedidos: escribe el nombre del cliente en el buscador o filtra por Pendientes, Pagados u Hoy. " +
@@ -334,8 +342,8 @@ public class LocalBrain {
                     "La IA local funciona sin internet; para preguntas generales uso la IA en línea gratuita si está activada en Ajustes → IA y voz.");
         }
         if (n.contains("respaldo") || n.contains("nube") || n.contains("datos") || n.contains("privacidad") || n.contains("seguro")) {
-            return Reply.handled("Todo se guarda solo en este teléfono: pedidos, fotos cifradas y chat. No hay cuentas ni nube y no se comparte nada. " +
-                    "Activa el candado en Ajustes → Candado y privacidad para que nadie más abra la app.");
+            return Reply.handled("Todo se guarda solo en este teléfono: pedidos, fotos y chat. No hay cuentas ni nube y no se comparte nada. " +
+                    "Activa el candado en Ajustes → Candado y privacidad para que nadie más abra la app ni vea tus fotos.");
         }
         if (n.contains("idioma") || n.contains("voz de")) {
             return Reply.handled("La app está en español y la voz usa el reconocimiento de voz de tu teléfono en español.");
@@ -346,7 +354,7 @@ public class LocalBrain {
                     "• Manejar el pedido: «nuevo pedido para Matilda», «cambiar cliente a Ana», «vaciar pedido».\n" +
                     "• Guardar y cobrar: «guardar pedido», «cobrar el pedido», «marcar pagado el pedido de Matilda».\n" +
                     "• Consultar: «cuánto va el pedido», «cuánto vendí hoy», «cuánto me deben», «qué llevaba Matilda», «cuánto cuesta la bandeja de fresa».\n" +
-                    "• Enseñarte la app: «cómo cambio un precio», «cómo tomo una foto», «cómo activo el candado».\n" +
+                    "• Enseñarte la app: «cómo cambio un precio», «cómo tomo una foto», «cómo activo el candado», «abre la calculadora».\n" +
                     "Y si tienes una duda general, pregúntame normal: uso IA gratuita en línea cuando hace falta.");
         }
         return null;

@@ -436,6 +436,20 @@ public class GlyphView extends View {
             case "stop":
                 fillRound(c, 6f, 6f, 18f, 18f, 2.6f, color);
                 break;
+            case "calc": {
+                stroke.setColor(color);
+                stroke.setStrokeWidth(2f);
+                rf.set(4.6f, 2.6f, 19.4f, 21.4f);
+                c.drawRoundRect(rf, 3.2f, 3.2f, stroke);
+                fillRound(c, 7.6f, 5.6f, 16.4f, 9.4f, 1.1f, color);
+                fillCircle(c, 8.7f, 12.9f, 1.15f, color);
+                fillCircle(c, 12f, 12.9f, 1.15f, color);
+                fillCircle(c, 15.3f, 12.9f, 1.15f, color);
+                fillCircle(c, 8.7f, 16.6f, 1.15f, color);
+                fillCircle(c, 12f, 16.6f, 1.15f, color);
+                fillCircle(c, 15.3f, 16.6f, 1.15f, color);
+                break;
+            }
             case "gallery":
             case "copy": {
                 fillRound(c, 8f, 8f, 20.4f, 20.4f, 2.6f, color);

@@ -51,7 +51,7 @@ public class CatalogScreen {
         top.addView(back);
         LinearLayout titleCol = Ui.column(c);
         TextView title = Ui.text(c, "Catálogo", 21f, Ui.NEON);
-        subtitle = Ui.text(c, "", 9.2f, Ui.NEON_DIM);
+        subtitle = Ui.text(c, "", 10.2f, Ui.NEON_DIM);
         titleCol.addView(title);
         titleCol.addView(Ui.space(c, 2));
         titleCol.addView(subtitle);
@@ -152,7 +152,7 @@ public class CatalogScreen {
             List<Product> prods = store.productsByCategory(cat.id);
             listBox.addView(categoryHeader(cat, ci, cats.size(), prods.size()), Ui.lpMatchWrap());
             if (prods.isEmpty()) {
-                TextView empty = Ui.text(c, "Sin productos en esta categoría. Toca «+ Producto» para agregar el primero.", 9.5f, Ui.NEON_DIM);
+                TextView empty = Ui.text(c, "Sin productos en esta categoría. Toca «+ Producto» para agregar el primero.", 10.5f, Ui.NEON_DIM);
                 empty.setPadding(Ui.dp(c, 8), Ui.dp(c, 2), Ui.dp(c, 8), Ui.dp(c, 8));
                 listBox.addView(empty, Ui.lpMatchWrap());
             } else {
@@ -177,18 +177,22 @@ public class CatalogScreen {
     // ------------------------------------------------------------------
 
     private View categoryHeader(Category cat, int index, int total, int productCount) {
-        LinearLayout row = Ui.row(c);
-        row.setPadding(Ui.dp(c, 6), Ui.dp(c, 8), Ui.dp(c, 2), Ui.dp(c, 2));
-        TextView name = Ui.text(c, cat.name, 14.5f, Ui.NEON);
+        LinearLayout box = Ui.column(c);
+        box.setPadding(Ui.dp(c, 6), Ui.dp(c, 8), Ui.dp(c, 2), Ui.dp(c, 4));
+        LinearLayout top = Ui.row(c);
+        TextView name = Ui.text(c, cat.name, 15.5f, Ui.NEON);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView count = Ui.text(c, String.valueOf(productCount), 9f, Ui.INK);
-        count.setPadding(Ui.dp(c, 8), Ui.dp(c, 3), Ui.dp(c, 8), Ui.dp(c, 3));
+        top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView count = Ui.text(c, String.valueOf(productCount), 10.2f, Ui.INK);
+        count.setPadding(Ui.dp(c, 9), Ui.dp(c, 4), Ui.dp(c, 9), Ui.dp(c, 4));
         count.setBackground(Ui.pill(0xCCFFFFFF, 1, 0x88FFFFFF, c));
-        row.addView(count);
-        row.addView(Ui.space(c, 4));
-        FrameLayout up = Ui.iconButton(c, "arrow_up", 29, Ui.NEON, 0x33FFFFFF, v -> {
+        top.addView(count);
+        box.addView(top, Ui.lpMatchWrap());
+        box.addView(Ui.space(c, 6));
+        LinearLayout row = Ui.row(c);
+        row.setGravity(Gravity.END);
+        FrameLayout up = Ui.iconButton(c, "arrow_up", 44, Ui.NEON, 0x33FFFFFF, v -> {
             if (index > 0) {
                 store.moveCategory(cat.id, -1);
                 host.vibrate(10);
@@ -197,8 +201,8 @@ public class CatalogScreen {
         });
         if (index == 0) up.setAlpha(0.35f);
         row.addView(up);
-        row.addView(Ui.space(c, 4));
-        FrameLayout down = Ui.iconButton(c, "arrow_down", 29, Ui.NEON, 0x33FFFFFF, v -> {
+        row.addView(Ui.space(c, 6));
+        FrameLayout down = Ui.iconButton(c, "arrow_down", 44, Ui.NEON, 0x33FFFFFF, v -> {
             if (index < total - 1) {
                 store.moveCategory(cat.id, 1);
                 host.vibrate(10);
@@ -207,10 +211,10 @@ public class CatalogScreen {
         });
         if (index >= total - 1) down.setAlpha(0.35f);
         row.addView(down);
-        row.addView(Ui.space(c, 4));
-        row.addView(Ui.iconButton(c, "edit", 29, Ui.NEON, 0x33FFFFFF, v -> showCategoryNameDialog(cat)));
-        row.addView(Ui.space(c, 4));
-        row.addView(Ui.iconButton(c, "trash", 29, Ui.NEON, 0x33FFFFFF, v -> {
+        row.addView(Ui.space(c, 6));
+        row.addView(Ui.iconButton(c, "edit", 44, Ui.NEON, 0x33FFFFFF, v -> showCategoryNameDialog(cat)));
+        row.addView(Ui.space(c, 6));
+        row.addView(Ui.iconButton(c, "trash", 44, Ui.NEON, 0x33FFFFFF, v -> {
             if (store.categoryProductCount(cat.id) > 0) {
                 host.toast("Solo se pueden borrar categorías vacías. Mueve o borra sus productos primero.");
             } else {
@@ -220,44 +224,48 @@ public class CatalogScreen {
                 refresh();
             }
         }));
-        return row;
+        box.addView(row, Ui.lpMatchWrap());
+        return box;
     }
 
     private View productRow(Product p, int index, int count) {
         GlassView card = new GlassView(c);
         card.setRadius(19);
         card.setGlassColors(0xF2F7FFF2, 0xE0D3F4DD);
-        card.setPadding(Ui.dp(c, 9), Ui.dp(c, 9), Ui.dp(c, 9), Ui.dp(c, 9));
+        card.setPadding(Ui.dp(c, 11), Ui.dp(c, 10), Ui.dp(c, 11), Ui.dp(c, 10));
+        LinearLayout box = Ui.column(c);
         LinearLayout row = Ui.row(c);
 
         FrameLayout iconWrap = new FrameLayout(c);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(Ui.dp(c, 13));
+        bg.setCornerRadius(Ui.dp(c, 14));
         bg.setColor(0x99FFFFFF);
         bg.setStroke(Ui.dp(c, 0.8f), 0x55FFFFFF);
         iconWrap.setBackground(bg);
         String icon = p.icon == null || p.icon.isEmpty() ? "apple" : p.icon;
-        iconWrap.addView(new GlyphView(c, icon, 23, Ui.INK),
-                new FrameLayout.LayoutParams(Ui.dp(c, 23), Ui.dp(c, 23), Gravity.CENTER));
-        row.addView(iconWrap, Ui.lp(Ui.dp(c, 38), Ui.dp(c, 38)));
-        row.addView(Ui.space(c, 8));
+        iconWrap.addView(new GlyphView(c, icon, 26, Ui.INK),
+                new FrameLayout.LayoutParams(Ui.dp(c, 26), Ui.dp(c, 26), Gravity.CENTER));
+        row.addView(iconWrap, Ui.lp(Ui.dp(c, 44), Ui.dp(c, 44)));
+        row.addView(Ui.space(c, 9));
 
         LinearLayout col = Ui.column(c);
-        TextView name = Ui.text(c, p.name, 10.8f, Ui.INK);
+        TextView name = Ui.text(c, p.name, 12.5f, Ui.INK);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        name.setLineSpacing(0, 1.02f);
-        TextView meta = Ui.text(c, Ui.money(p.price) + " · " + p.unit, 9f, Ui.INK_SOFT);
+        name.setLineSpacing(0, 1.04f);
+        TextView meta = Ui.text(c, Ui.money(p.price) + " · " + p.unit, 10.4f, Ui.INK_SOFT);
         meta.setSingleLine(true);
         meta.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name, Ui.lpMatchWrap());
         col.addView(Ui.space(c, 3));
         col.addView(meta, Ui.lpMatchWrap());
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(Ui.space(c, 4));
+        box.addView(row, Ui.lpMatchWrap());
+        box.addView(Ui.space(c, 8));
 
         LinearLayout controls = Ui.row(c);
-        FrameLayout up = Ui.iconButton(c, "arrow_up", 27, Ui.INK, 0xCCFFFFFF, v -> {
+        controls.setGravity(Gravity.END);
+        FrameLayout up = Ui.iconButton(c, "arrow_up", 44, Ui.INK, 0xCCFFFFFF, v -> {
             if (index > 0) {
                 store.moveProduct(p.id, -1);
                 host.vibrate(10);
@@ -266,8 +274,8 @@ public class CatalogScreen {
         });
         if (index == 0) up.setAlpha(0.3f);
         controls.addView(up);
-        controls.addView(Ui.space(c, 3));
-        FrameLayout down = Ui.iconButton(c, "arrow_down", 27, Ui.INK, 0xCCFFFFFF, v -> {
+        controls.addView(Ui.space(c, 5));
+        FrameLayout down = Ui.iconButton(c, "arrow_down", 44, Ui.INK, 0xCCFFFFFF, v -> {
             if (index < count - 1) {
                 store.moveProduct(p.id, 1);
                 host.vibrate(10);
@@ -276,13 +284,13 @@ public class CatalogScreen {
         });
         if (index >= count - 1) down.setAlpha(0.3f);
         controls.addView(down);
-        controls.addView(Ui.space(c, 3));
-        controls.addView(Ui.iconButton(c, "edit", 27, Ui.NEON, 0xFF0B5A3C, v -> openProductEditor(p)));
-        controls.addView(Ui.space(c, 3));
-        controls.addView(Ui.iconButton(c, "trash", 27, 0xFFB3261E, 0x33B3261E, v -> confirmDeleteProduct(p)));
-        row.addView(controls);
+        controls.addView(Ui.space(c, 5));
+        controls.addView(Ui.iconButton(c, "edit", 44, Ui.NEON, 0xFF0B5A3C, v -> openProductEditor(p)));
+        controls.addView(Ui.space(c, 5));
+        controls.addView(Ui.iconButton(c, "trash", 44, 0xFFB3261E, 0x33B3261E, v -> confirmDeleteProduct(p)));
+        box.addView(controls, Ui.lpMatchWrap());
 
-        card.addView(row, Ui.lpMatchWrap());
+        card.addView(box, Ui.lpMatchWrap());
         return card;
     }
 
@@ -427,13 +435,13 @@ public class CatalogScreen {
         col.addView(fieldLabel("Icono"));
         col.addView(Ui.space(c, 6));
         final List<FrameLayout> iconWraps = new ArrayList<>();
-        for (int start = 0; start < GlyphView.PRODUCT_ICONS.length; start += 5) {
+        for (int start = 0; start < GlyphView.PRODUCT_ICONS.length; start += 4) {
             LinearLayout iconRow = Ui.row(c);
             iconRow.setGravity(Gravity.TOP);
-            for (int k = 0; k < 5; k++) {
+            for (int k = 0; k < 4; k++) {
                 int idx = start + k;
                 LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                cellLp.setMargins(Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 4));
+                cellLp.setMargins(Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 2), Ui.dp(c, 5));
                 if (idx >= GlyphView.PRODUCT_ICONS.length) {
                     iconRow.addView(new Space(c), cellLp);
                     continue;
@@ -442,12 +450,12 @@ public class CatalogScreen {
                 LinearLayout cell = Ui.column(c);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 FrameLayout iw = new FrameLayout(c);
-                iw.addView(new GlyphView(c, ic, 23, Ui.INK),
-                        new FrameLayout.LayoutParams(Ui.dp(c, 23), Ui.dp(c, 23), Gravity.CENTER));
+                iw.addView(new GlyphView(c, ic, 27, Ui.INK),
+                        new FrameLayout.LayoutParams(Ui.dp(c, 27), Ui.dp(c, 27), Gravity.CENTER));
                 iconWraps.add(iw);
-                cell.addView(iw, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
+                cell.addView(iw, Ui.lp(Ui.dp(c, 50), Ui.dp(c, 50)));
                 cell.addView(Ui.space(c, 3));
-                TextView lbl = Ui.textCenter(c, GlyphView.PRODUCT_ICON_LABELS[idx], 7.2f, Ui.INK_SOFT);
+                TextView lbl = Ui.textCenter(c, GlyphView.PRODUCT_ICON_LABELS[idx], 8.6f, Ui.INK_SOFT);
                 lbl.setMaxLines(1);
                 lbl.setEllipsize(TextUtils.TruncateAt.END);
                 cell.addView(lbl, Ui.lpMatchWrap());
@@ -592,7 +600,7 @@ public class CatalogScreen {
         LinearLayout tcol = Ui.column(c);
         tcol.addView(Ui.text(c, "Categorías", 18f, Ui.INK));
         tcol.addView(Ui.space(c, 2));
-        tcol.addView(Ui.text(c, "El orden de aquí es el orden del catálogo", 9f, Ui.INK_SOFT));
+        tcol.addView(Ui.text(c, "El orden de aquí es el orden del catálogo", 10.2f, Ui.INK_SOFT));
         titleRow.addView(tcol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         FrameLayout close = Ui.iconButton(c, "close", 32, Ui.INK, 0xFFE8F7E4, v -> {});
         titleRow.addView(close);
@@ -618,20 +626,24 @@ public class CatalogScreen {
             GlassView rowCard = new GlassView(c);
             rowCard.setRadius(16);
             rowCard.setGlassColors(0xE6FFFFFF, 0xCCD7F5DF);
-            rowCard.setPadding(Ui.dp(c, 10), Ui.dp(c, 7), Ui.dp(c, 8), Ui.dp(c, 7));
-            LinearLayout row = Ui.row(c);
-            LinearLayout info = Ui.column(c);
-            TextView nm = Ui.text(c, cat.name, 11.5f, Ui.INK);
+            rowCard.setPadding(Ui.dp(c, 11), Ui.dp(c, 8), Ui.dp(c, 9), Ui.dp(c, 8));
+            LinearLayout box = Ui.column(c);
+            LinearLayout info = Ui.row(c);
+            LinearLayout infoCol = Ui.column(c);
+            TextView nm = Ui.text(c, cat.name, 13f, Ui.INK);
             nm.setSingleLine(true);
             nm.setEllipsize(TextUtils.TruncateAt.END);
-            TextView ct = Ui.text(c, count + (count == 1 ? " producto" : " productos"), 8.5f, Ui.INK_MUTE);
-            info.addView(nm);
-            info.addView(Ui.space(c, 2));
-            info.addView(ct);
-            row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(Ui.space(c, 4));
+            TextView ct = Ui.text(c, count + (count == 1 ? " producto" : " productos"), 10f, Ui.INK_MUTE);
+            infoCol.addView(nm, Ui.lpMatchWrap());
+            infoCol.addView(Ui.space(c, 2));
+            infoCol.addView(ct, Ui.lpMatchWrap());
+            info.addView(infoCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            box.addView(info, Ui.lpMatchWrap());
+            box.addView(Ui.space(c, 6));
 
-            FrameLayout up = Ui.iconButton(c, "arrow_up", 27, Ui.INK, 0xCCFFFFFF, v -> {
+            LinearLayout row = Ui.row(c);
+            row.setGravity(Gravity.END);
+            FrameLayout up = Ui.iconButton(c, "arrow_up", 44, Ui.INK, 0xCCFFFFFF, v -> {
                 if (idx > 0) {
                     store.moveCategory(cat.id, -1);
                     host.vibrate(10);
@@ -641,8 +653,8 @@ public class CatalogScreen {
             });
             if (idx == 0) up.setAlpha(0.3f);
             row.addView(up);
-            row.addView(Ui.space(c, 3));
-            FrameLayout down = Ui.iconButton(c, "arrow_down", 27, Ui.INK, 0xCCFFFFFF, v -> {
+            row.addView(Ui.space(c, 5));
+            FrameLayout down = Ui.iconButton(c, "arrow_down", 44, Ui.INK, 0xCCFFFFFF, v -> {
                 if (idx < total - 1) {
                     store.moveCategory(cat.id, 1);
                     host.vibrate(10);
@@ -652,14 +664,14 @@ public class CatalogScreen {
             });
             if (idx >= total - 1) down.setAlpha(0.3f);
             row.addView(down);
-            row.addView(Ui.space(c, 3));
-            row.addView(Ui.iconButton(c, "edit", 27, Ui.NEON, 0xFF0B5A3C, v -> {
+            row.addView(Ui.space(c, 5));
+            row.addView(Ui.iconButton(c, "edit", 44, Ui.NEON, 0xFF0B5A3C, v -> {
                 Dialog owner = findOwnerDialog(card);
                 if (owner != null) owner.dismiss();
                 showCategoryNameDialog(cat);
             }));
-            row.addView(Ui.space(c, 3));
-            FrameLayout del = Ui.iconButton(c, "trash", 27, 0xFFB3261E, 0x33B3261E, v -> {
+            row.addView(Ui.space(c, 5));
+            FrameLayout del = Ui.iconButton(c, "trash", 44, 0xFFB3261E, 0x33B3261E, v -> {
                 if (count > 0) {
                     host.toast("Solo se pueden borrar categorías vacías");
                 } else {
@@ -674,7 +686,8 @@ public class CatalogScreen {
             });
             if (count > 0) del.setAlpha(0.45f);
             row.addView(del);
-            rowCard.addView(row, Ui.lpMatchWrap());
+            box.addView(row, Ui.lpMatchWrap());
+            rowCard.addView(box, Ui.lpMatchWrap());
             LinearLayout.LayoutParams rlp = Ui.lpMatchWrap();
             rlp.setMargins(0, Ui.dp(c, 3), 0, Ui.dp(c, 3));
             rows.addView(rowCard, rlp);
@@ -718,7 +731,7 @@ public class CatalogScreen {
     // ------------------------------------------------------------------
 
     private TextView fieldLabel(String text) {
-        TextView tv = Ui.text(c, text, 9.3f, Ui.INK_MUTE);
+        TextView tv = Ui.text(c, text, 10.5f, Ui.INK_MUTE);
         tv.setLetterSpacing(0.06f);
         return tv;
     }

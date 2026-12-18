@@ -60,13 +60,13 @@ public class HomeScreen {
         logoBg.setShape(GradientDrawable.OVAL);
         logoBg.setColor(0xFF0B5A3C);
         logo.setBackground(logoBg);
-        GlyphView logoGlyph = new GlyphView(c, "bag", 22, Ui.NEON);
-        logo.addView(logoGlyph, new FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER));
-        hrow.addView(logo, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
+        GlyphView logoGlyph = new GlyphView(c, "bag", 24, Ui.NEON);
+        logo.addView(logoGlyph, new FrameLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24), Gravity.CENTER));
+        hrow.addView(logo, Ui.lp(Ui.dp(c, 44), Ui.dp(c, 44)));
 
         LinearLayout brandCol = Ui.column(c);
-        brandSub = Ui.text(c, "TU PUESTO", 8.5f, Ui.INK_MUTE);
-        brandSub.setLetterSpacing(0.16f);
+        brandSub = Ui.text(c, "TU PUESTO", 9f, Ui.INK_MUTE);
+        brandSub.setLetterSpacing(0.14f);
         brandTitle = Ui.text(c, prefs.appName(), 20f, Ui.INK);
         brandTitle.setEllipsize(TextUtils.TruncateAt.END);
         brandTitle.setMaxLines(1);
@@ -77,13 +77,13 @@ public class HomeScreen {
         bclp.setMargins(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0);
         hrow.addView(brandCol, bclp);
 
-        FrameLayout voiceBtn = Ui.iconButton(c, "mic", 38, Ui.INK, 0xCCFFFFFF, v -> {
+        FrameLayout voiceBtn = Ui.iconButton(c, "mic", 42, Ui.INK, 0xCCFFFFFF, v -> {
             host.vibrate(10);
             host.openVoiceAssistant();
         });
         hrow.addView(voiceBtn);
         hrow.addView(Ui.space(c, 6));
-        FrameLayout lockBtn = Ui.iconButton(c, prefs.lockEnabled() ? "lock" : "unlock", 38, Ui.INK, 0xCCFFFFFF, v -> {
+        FrameLayout lockBtn = Ui.iconButton(c, prefs.lockEnabled() ? "lock" : "unlock", 42, Ui.INK, 0xCCFFFFFF, v -> {
             host.vibrate(10);
             host.lockNow();
         });
@@ -91,13 +91,42 @@ public class HomeScreen {
         header.addView(hrow, Ui.lpMatchWrap());
         root.addView(header, Ui.lpMatchWrap());
 
+        // ---------- Acceso a la calculadora ----------
+        GlassView calcBar = new GlassView(c);
+        calcBar.setRadius(22);
+        calcBar.setGlassColors(Ui.GLASS_DARK_TOP, Ui.GLASS_DARK_BOTTOM);
+        calcBar.setInteractive(true);
+        calcBar.setPadding(Ui.dp(c, 16), Ui.dp(c, 11), Ui.dp(c, 14), Ui.dp(c, 11));
+        LinearLayout calcRow = Ui.row(c);
+        calcRow.addView(new GlyphView(c, "calc", 25, Ui.NEON), Ui.lp(Ui.dp(c, 25), Ui.dp(c, 25)));
+        LinearLayout calcTexts = Ui.column(c);
+        TextView calcTitle = Ui.text(c, "Calculadora", 14.5f, Ui.NEON);
+        TextView calcSub = Ui.text(c, "Cuentas rápidas y conteo de bandejas", 10f, Ui.NEON_DIM);
+        calcSub.setSingleLine(true);
+        calcSub.setEllipsize(TextUtils.TruncateAt.END);
+        calcTexts.addView(calcTitle);
+        calcTexts.addView(Ui.space(c, 2));
+        calcTexts.addView(calcSub);
+        LinearLayout.LayoutParams ctlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ctlp.setMargins(Ui.dp(c, 10), 0, Ui.dp(c, 8), 0);
+        calcRow.addView(calcTexts, ctlp);
+        calcRow.addView(new GlyphView(c, "chevron_right", 18, Ui.NEON), Ui.lp(Ui.dp(c, 18), Ui.dp(c, 18)));
+        calcBar.addView(calcRow, Ui.lpMatchWrap());
+        calcBar.setOnClickListener(v -> {
+            host.vibrate(12);
+            host.navigate("calculator");
+        });
+        LinearLayout.LayoutParams calbLp = Ui.lpMatchWrap();
+        calbLp.setMargins(0, Ui.dp(c, 8), 0, 0);
+        root.addView(calcBar, calbLp);
+
         // ---------- Chips de categorías ----------
         HorizontalScrollView chipScroll = new HorizontalScrollView(c);
         chipScroll.setHorizontalScrollBarEnabled(false);
         chipScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         chipScroll.setClipToPadding(false);
         chipsBox = Ui.row(c);
-        chipsBox.setPadding(Ui.dp(c, 2), Ui.dp(c, 10), Ui.dp(c, 2), Ui.dp(c, 4));
+        chipsBox.setPadding(Ui.dp(c, 2), Ui.dp(c, 8), Ui.dp(c, 2), Ui.dp(c, 4));
         chipScroll.addView(chipsBox);
         root.addView(chipScroll, Ui.lpMatchWrap());
 
@@ -121,12 +150,12 @@ public class HomeScreen {
         cartBar.setPadding(Ui.dp(c, 16), Ui.dp(c, 11), Ui.dp(c, 10), Ui.dp(c, 11));
         LinearLayout crow = Ui.row(c);
         LinearLayout cartLeft = Ui.column(c);
-        cartCount = Ui.text(c, "PEDIDO ACTUAL", 8.5f, Ui.NEON_DIM);
-        cartCount.setLetterSpacing(0.12f);
+        cartCount = Ui.text(c, "PEDIDO ACTUAL", 9.5f, Ui.NEON_DIM);
+        cartCount.setLetterSpacing(0.1f);
         cartCount.setSingleLine(true);
         cartCount.setEllipsize(TextUtils.TruncateAt.END);
-        cartTotal = Ui.text(c, "$0.00", 20f, Ui.NEON);
-        cartClient = Ui.text(c, "Sin cliente · toca para agregar", 9f, Ui.NEON_DIM);
+        cartTotal = Ui.text(c, "$0.00", 22f, Ui.NEON);
+        cartClient = Ui.text(c, "Sin cliente · toca para agregar", 10.5f, Ui.NEON_DIM);
         cartClient.setSingleLine(true);
         cartClient.setEllipsize(TextUtils.TruncateAt.END);
         cartLeft.addView(cartCount);
@@ -136,8 +165,10 @@ public class HomeScreen {
         cartLeft.addView(cartClient);
         crow.addView(cartLeft, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        cobrarBtn = Ui.textCenter(c, "Cobrar", 13f, Ui.INK);
-        cobrarBtn.setPadding(Ui.dp(c, 20), Ui.dp(c, 13), Ui.dp(c, 20), Ui.dp(c, 13));
+        cobrarBtn = Ui.textCenter(c, "Cobrar", 15f, Ui.INK);
+        cobrarBtn.setPadding(Ui.dp(c, 20), Ui.dp(c, 15), Ui.dp(c, 20), Ui.dp(c, 15));
+        cobrarBtn.setGravity(Gravity.CENTER);
+        cobrarBtn.setMinHeight(Ui.dp(c, 52));
         cobrarBtn.setBackground(Ui.ripple(Ui.gradient(new int[]{0xFFD8FFAE, 0xFF9CFF66, 0xFF77EC48}, 100,
                 1.2f, 0xCCFFFFFF, c, android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM), 0x5506150F));
         cobrarBtn.setElevation(Ui.dp(c, 2));
@@ -270,11 +301,11 @@ public class HomeScreen {
 
     private View sectionHeader(String title, int count) {
         LinearLayout row = Ui.row(c);
-        row.setPadding(Ui.dp(c, 6), Ui.dp(c, 12), Ui.dp(c, 6), Ui.dp(c, 2));
-        TextView tv = Ui.text(c, title, 14f, Ui.NEON);
+        row.setPadding(Ui.dp(c, 6), Ui.dp(c, 13), Ui.dp(c, 6), Ui.dp(c, 3));
+        TextView tv = Ui.text(c, title, 15f, Ui.NEON);
         row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ct = Ui.text(c, String.valueOf(count), 10f, Ui.INK);
-        ct.setPadding(Ui.dp(c, 9), Ui.dp(c, 3), Ui.dp(c, 9), Ui.dp(c, 3));
+        TextView ct = Ui.text(c, String.valueOf(count), 10.5f, Ui.INK);
+        ct.setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4));
         ct.setBackground(Ui.pill(0xCCFFFFFF, 1, 0x88FFFFFF, c));
         row.addView(ct);
         return row;
@@ -313,29 +344,31 @@ public class HomeScreen {
         iconBg.setStroke(Ui.dp(c, 0.8f), 0x55FFFFFF);
         iconWrap.setBackground(iconBg);
         String icon = p.icon == null || p.icon.isEmpty() ? GlyphView.iconForCategory(categoryName(p.categoryId)) : p.icon;
-        GlyphView glyph = new GlyphView(c, icon, 24, Ui.INK);
-        iconWrap.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24), Gravity.CENTER));
-        col.addView(iconWrap, Ui.lp(Ui.dp(c, 38), Ui.dp(c, 38)));
+        GlyphView glyph = new GlyphView(c, icon, 26, Ui.INK);
+        iconWrap.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(c, 26), Ui.dp(c, 26), Gravity.CENTER));
+        col.addView(iconWrap, Ui.lp(Ui.dp(c, 42), Ui.dp(c, 42)));
 
         col.addView(Ui.space(c, 7));
-        TextView name = Ui.text(c, p.name, 11.5f, Ui.INK);
+        TextView name = Ui.text(c, p.name, 12.5f, Ui.INK);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setLineSpacing(0, 1.02f);
-        name.setMinHeight(Ui.dp(c, 29));
+        name.setMinHeight(Ui.dp(c, 38));
         col.addView(name, Ui.lpMatchWrap());
 
         col.addView(Ui.space(c, 5));
         LinearLayout priceRow = Ui.row(c);
-        TextView price = Ui.text(c, Ui.money(p.price) + " · " + p.unit, 9.5f, Ui.INK_SOFT);
+        TextView price = Ui.text(c, Ui.money(p.price) + " · " + p.unit, 10.5f, Ui.INK_SOFT);
         price.setSingleLine(true);
         price.setEllipsize(TextUtils.TruncateAt.END);
         priceRow.addView(price, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         col.addView(priceRow, Ui.lpMatchWrap());
 
         if (qty > 0) {
-            TextView badge = Ui.textCenter(c, "− " + qty, 10.5f, Ui.INK);
-            badge.setPadding(Ui.dp(c, 9), Ui.dp(c, 5), Ui.dp(c, 9), Ui.dp(c, 5));
+            TextView badge = Ui.textCenter(c, "− " + qty, 11.5f, Ui.INK);
+            badge.setPadding(Ui.dp(c, 10), Ui.dp(c, 6), Ui.dp(c, 10), Ui.dp(c, 6));
+            badge.setMinWidth(Ui.dp(c, 42));
+            badge.setMinHeight(Ui.dp(c, 36));
             badge.setBackground(Ui.ripple(Ui.gradient(new int[]{0xFFD9FFAF, 0xFF9CFF66}, 100, 1f, 0xCCFFFFFF, c,
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM), 0x5506150F));
             badge.setElevation(Ui.dp(c, 2));

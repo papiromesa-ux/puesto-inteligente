@@ -70,7 +70,7 @@ public class OrdersScreen {
         GlassView pendingCard = Ui.sheetCard(c);
         pendingCard.setRadius(22);
         pendingCard.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 12));
-        TextView pLabel = Ui.text(c, "POR COBRAR", 8.5f, Ui.INK_MUTE);
+        TextView pLabel = Ui.text(c, "POR COBRAR", 9.5f, Ui.INK_MUTE);
         pLabel.setLetterSpacing(0.1f);
         pendingValue = Ui.text(c, "$0.00", 18f, Ui.INK);
         pendingSub = Ui.text(c, "Sin pendientes", 9f, Ui.INK_SOFT);
@@ -86,7 +86,7 @@ public class OrdersScreen {
         GlassView todayCard = Ui.sheetCard(c);
         todayCard.setRadius(22);
         todayCard.setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 12), Ui.dp(c, 12));
-        TextView tLabel = Ui.text(c, "VENDIDO HOY", 8.5f, Ui.INK_MUTE);
+        TextView tLabel = Ui.text(c, "VENDIDO HOY", 9.5f, Ui.INK_MUTE);
         tLabel.setLetterSpacing(0.1f);
         todayValue = Ui.text(c, "$0.00", 18f, Ui.INK);
         todaySub = Ui.text(c, "0 pedidos pagados", 9f, Ui.INK_SOFT);

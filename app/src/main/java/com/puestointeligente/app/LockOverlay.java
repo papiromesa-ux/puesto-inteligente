@@ -27,6 +27,8 @@ public class LockOverlay {
     public interface Listener {
         void onUnlocked();
         void onUseSystemUnlock();
+        /** Solo en modo entrada a Fotos: el usuario decidió no desbloquear. */
+        void onCancelled();
     }
 
     private final MainActivity host;
@@ -34,6 +36,7 @@ public class LockOverlay {
     private final Prefs prefs = Prefs.get();
     private final Listener listener;
     private final boolean defaultSystem;
+    private final boolean gate;
     private final FrameLayout root;
     private final GlassView card;
     private final LinearLayout content;
@@ -44,11 +47,12 @@ public class LockOverlay {
     private TextView error;
     private TextView status;
 
-    public LockOverlay(MainActivity host, boolean systemFirst, Listener listener) {
+    public LockOverlay(MainActivity host, boolean systemFirst, boolean gate, Listener listener) {
         this.host = host;
         this.c = host;
         this.listener = listener;
         this.defaultSystem = systemFirst;
+        this.gate = gate;
 
         root = new FrameLayout(c);
         root.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -92,7 +96,7 @@ public class LockOverlay {
         col.addView(logo, Ui.lp(Ui.dp(c, 62), Ui.dp(c, 62)));
         col.addView(Ui.space(c, 12));
 
-        TextView eyebrow = Ui.textCenter(c, "TU PUESTO", 8.5f, Ui.INK_MUTE);
+        TextView eyebrow = Ui.textCenter(c, gate ? "FOTOS PRIVADAS" : "TU PUESTO", 9.5f, Ui.INK_MUTE);
         eyebrow.setLetterSpacing(0.16f);
         col.addView(eyebrow);
         col.addView(Ui.space(c, 4));
@@ -181,10 +185,13 @@ public class LockOverlay {
         content.addView(icon, Ui.lp(Ui.dp(c, 66), Ui.dp(c, 66)));
         content.addView(Ui.space(c, 12));
 
-        content.addView(Ui.textCenter(c, "App bloqueada", 15f, Ui.INK), Ui.lpMatchWrap());
-        content.addView(Ui.space(c, 5));
-        TextView desc = Ui.textCenter(c, "Usa tu huella, rostro o el PIN, patrón o contraseña de tu teléfono.", 10f, Ui.INK_SOFT);
-        desc.setLineSpacing(0, 1.1f);
+        content.addView(Ui.textCenter(c, gate ? "Desbloquea para entrar" : "App bloqueada", 16.5f, Ui.INK), Ui.lpMatchWrap());
+        content.addView(Ui.space(c, 6));
+        TextView desc = Ui.textCenter(c, gate
+                        ? "Usa tu huella, rostro o el PIN, patrón o contraseña de tu teléfono para ver tus fotos privadas."
+                        : "Usa tu huella, rostro o el PIN, patrón o contraseña de tu teléfono.",
+                11f, Ui.INK_SOFT);
+        desc.setLineSpacing(0, 1.12f);
         content.addView(desc, Ui.lpMatchWrap());
         content.addView(Ui.space(c, 16));
 
@@ -195,13 +202,13 @@ public class LockOverlay {
         content.addView(unlock, Ui.lpMatchWrap());
 
         content.addView(Ui.space(c, 6));
-        status = Ui.textCenter(c, "", 9.5f, Ui.INK_SOFT);
+        status = Ui.textCenter(c, "", 10.5f, Ui.INK_SOFT);
         status.setVisibility(View.GONE);
         content.addView(status, Ui.lpMatchWrap());
         if (message != null && !message.isEmpty()) setInfo(message);
 
         content.addView(Ui.space(c, 8));
-        TextView usePin = Ui.textCenter(c, "Usar el PIN de la app", 9.5f, Ui.INK_SOFT);
+        TextView usePin = Ui.textCenter(c, "Usar el PIN de la app", 10.5f, Ui.INK_SOFT);
         usePin.setPaintFlags(usePin.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
         usePin.setPadding(Ui.dp(c, 10), Ui.dp(c, 9), Ui.dp(c, 10), Ui.dp(c, 9));
         usePin.setOnClickListener(v -> {
@@ -209,6 +216,17 @@ public class LockOverlay {
             showPinMode(true, null);
         });
         content.addView(usePin, Ui.lpMatchWrap());
+        if (gate) addCancelButton();
+    }
+
+    private void addCancelButton() {
+        content.addView(Ui.space(c, 10));
+        TextView cancel = Ui.lightButton(c, "Cancelar", v -> {
+            host.vibrate(8);
+            hideKeyboard();
+            listener.onCancelled();
+        });
+        content.addView(cancel, Ui.lpMatchWrap());
     }
 
     // ------------------------------------------------------------------
@@ -222,26 +240,30 @@ public class LockOverlay {
         content.removeAllViews();
 
         if (defaultSystem) {
-            content.addView(Ui.textCenter(c, "PIN de la app", 15f, Ui.INK), Ui.lpMatchWrap());
-            content.addView(Ui.space(c, 5));
-            content.addView(Ui.textCenter(c, "Ingresa tu PIN de respaldo para continuar", 10f, Ui.INK_SOFT), Ui.lpMatchWrap());
+            content.addView(Ui.textCenter(c, "PIN de la app", 16.5f, Ui.INK), Ui.lpMatchWrap());
+            content.addView(Ui.space(c, 6));
+            content.addView(Ui.textCenter(c, gate
+                    ? "Ingresa tu PIN de respaldo para ver tus fotos privadas"
+                    : "Ingresa tu PIN de respaldo para continuar", 11f, Ui.INK_SOFT), Ui.lpMatchWrap());
         } else {
-            content.addView(Ui.textCenter(c, "App bloqueada", 15f, Ui.INK), Ui.lpMatchWrap());
-            content.addView(Ui.space(c, 5));
-            content.addView(Ui.textCenter(c, "Ingresa tu PIN para continuar", 10f, Ui.INK_SOFT), Ui.lpMatchWrap());
+            content.addView(Ui.textCenter(c, gate ? "Desbloquea para entrar" : "App bloqueada", 16.5f, Ui.INK), Ui.lpMatchWrap());
+            content.addView(Ui.space(c, 6));
+            content.addView(Ui.textCenter(c, gate
+                    ? "Ingresa tu PIN de la app para ver tus fotos privadas"
+                    : "Ingresa tu PIN para continuar", 11f, Ui.INK_SOFT), Ui.lpMatchWrap());
         }
         content.addView(Ui.space(c, 14));
 
         pinInput = Ui.edit(c, "PIN", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pinInput.setGravity(Gravity.CENTER);
-        pinInput.setTextSize(22f);
+        Ui.textSize(pinInput, 22f);
         pinInput.setLetterSpacing(0.3f);
         pinInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
         pinInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
         content.addView(pinInput, Ui.lpMatchWrap());
         content.addView(Ui.space(c, 6));
 
-        error = Ui.textCenter(c, " ", 10f, Ui.DANGER);
+        error = Ui.textCenter(c, " ", 11f, Ui.DANGER);
         error.setVisibility(View.INVISIBLE);
         content.addView(error, Ui.lpMatchWrap());
         content.addView(Ui.space(c, 6));
@@ -271,7 +293,7 @@ public class LockOverlay {
             LinearLayout backRow = Ui.row(c);
             backRow.setGravity(Gravity.CENTER);
             backRow.addView(new GlyphView(c, "fingerprint", 16, Ui.INK));
-            TextView back = Ui.textCenter(c, "Usar huella, rostro o bloqueo del teléfono", 9.3f, Ui.INK_SOFT);
+            TextView back = Ui.textCenter(c, "Usar huella, rostro o bloqueo del teléfono", 10.5f, Ui.INK_SOFT);
             back.setPaintFlags(back.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
             back.setPadding(Ui.dp(c, 6), Ui.dp(c, 8), Ui.dp(c, 6), Ui.dp(c, 8));
             back.setOnClickListener(v -> {
@@ -287,11 +309,12 @@ public class LockOverlay {
         }
 
         content.addView(Ui.space(c, defaultSystem ? 2 : 10));
-        TextView recover = Ui.textCenter(c, "¿Olvidaste tu PIN? Usar código de recuperación", 9.3f, Ui.INK_SOFT);
+        TextView recover = Ui.textCenter(c, "¿Olvidaste tu PIN? Usar código de recuperación", 10.5f, Ui.INK_SOFT);
         recover.setPaintFlags(recover.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-        recover.setPadding(Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8), Ui.dp(c, 8));
+        recover.setPadding(Ui.dp(c, 8), Ui.dp(c, 9), Ui.dp(c, 8), Ui.dp(c, 9));
         recover.setOnClickListener(v -> showRecoveryDialog());
         content.addView(recover, Ui.lpMatchWrap());
+        if (gate) addCancelButton();
 
         if (focus) {
             root.postDelayed(() -> {
@@ -457,7 +480,7 @@ public class LockOverlay {
     }
 
     private TextView fieldLabel(String text) {
-        TextView tv = Ui.text(c, text, 9.3f, Ui.INK_MUTE);
+        TextView tv = Ui.text(c, text, 10.2f, Ui.INK_MUTE);
         tv.setLetterSpacing(0.06f);
         return tv;
     }

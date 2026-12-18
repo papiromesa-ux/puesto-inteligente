@@ -551,6 +551,42 @@ public class Store extends SQLiteOpenHelper {
         recalcTotal(db, orderId);
     }
 
+    /** Suma delta a una línea concreta del pedido (también sirve para líneas libres de la calculadora). */
+    public synchronized int changeItemQty(long orderId, long itemId, int delta) {
+        SQLiteDatabase db = getWritableDatabase();
+        int current = 0;
+        try (Cursor c = db.rawQuery("SELECT qty FROM order_items WHERE id=? AND order_id=?",
+                new String[]{String.valueOf(itemId), String.valueOf(orderId)})) {
+            if (c.moveToFirst()) current = c.getInt(0);
+        }
+        if (current == 0) return 0;
+        int next = Math.max(0, current + delta);
+        if (next == 0) {
+            db.delete("order_items", "id=?", new String[]{String.valueOf(itemId)});
+        } else {
+            ContentValues cv = new ContentValues();
+            cv.put("qty", next);
+            db.update("order_items", cv, "id=?", new String[]{String.valueOf(itemId)});
+        }
+        recalcTotal(db, orderId);
+        return next;
+    }
+
+    /** Agrega una línea libre (calculadora con precio propio). product_id=0 para no mezclarla con el catálogo. */
+    public synchronized void addCustomItem(long orderId, String name, String unit, double price, int qty) {
+        if (qty <= 0 || price < 0) return;
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put("order_id", orderId);
+        cv.put("product_id", 0);
+        cv.put("name", name == null || name.trim().isEmpty() ? "Venta" : name.trim());
+        cv.put("unit", unit == null ? "" : unit);
+        cv.put("price", price);
+        cv.put("qty", qty);
+        db.insert("order_items", null, cv);
+        recalcTotal(db, orderId);
+    }
+
     public synchronized void removeProductFromOrder(long orderId, long productId) {
         getWritableDatabase().delete("order_items", "order_id=? AND product_id=?",
                 new String[]{String.valueOf(orderId), String.valueOf(productId)});
@@ -765,7 +801,7 @@ public class Store extends SQLiteOpenHelper {
     }
 
     // ------------------------------------------------------------------
-    // Fotos privadas (los archivos cifrados viven en PhotoStore)
+    // Fotos privadas (los archivos viven solo en el almacenamiento interno, ver PhotoStore)
     // ------------------------------------------------------------------
 
     public synchronized Photo addPhoto(String filename, String caption) {
