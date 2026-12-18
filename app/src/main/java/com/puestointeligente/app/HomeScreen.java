@@ -123,8 +123,10 @@ public class HomeScreen {
         LinearLayout cartLeft = Ui.column(c);
         cartCount = Ui.text(c, "PEDIDO ACTUAL", 8.5f, Ui.NEON_DIM);
         cartCount.setLetterSpacing(0.12f);
+        cartCount.setSingleLine(true);
+        cartCount.setEllipsize(TextUtils.TruncateAt.END);
         cartTotal = Ui.text(c, "$0.00", 20f, Ui.NEON);
-        cartClient = Ui.text(c, "Sin cliente", 9f, Ui.NEON_DIM);
+        cartClient = Ui.text(c, "Sin cliente · toca para agregar", 9f, Ui.NEON_DIM);
         cartClient.setSingleLine(true);
         cartClient.setEllipsize(TextUtils.TruncateAt.END);
         cartLeft.addView(cartCount);
@@ -233,11 +235,19 @@ public class HomeScreen {
         // barra del pedido
         draft = store.getOrCreateDraft();
         int count = draft.itemCount();
-        cartCount.setText(count == 0 ? "PEDIDO ACTUAL · VACÍO" : "PEDIDO ACTUAL · " + count + (count == 1 ? " ARTÍCULO" : " ARTÍCULOS"));
-        cartTotal.setText(Ui.money(draft.total));
         String client = draft.client == null ? "" : draft.client.trim();
-        cartClient.setText(client.isEmpty() ? "Sin cliente · toca para agregar" : "Cliente: " + client
-                + (draft.note != null && !draft.note.trim().isEmpty() ? " · " + draft.note.trim() : ""));
+        String note = draft.note == null ? "" : draft.note.trim();
+        String head = client.isEmpty() ? "PEDIDO ACTUAL" : "PEDIDO DE " + client.toUpperCase();
+        cartCount.setText(head + " · " + (count == 0 ? "VACÍO"
+                : count + (count == 1 ? " ARTÍCULO" : " ARTÍCULOS")));
+        cartTotal.setText(Ui.money(draft.total));
+        if (!note.isEmpty()) {
+            cartClient.setText(note);
+        } else if (client.isEmpty()) {
+            cartClient.setText("Sin cliente · toca para agregar");
+        } else {
+            cartClient.setText("Toca para ver o cambiar el pedido");
+        }
     }
 
     private void selectCategory(long id) {

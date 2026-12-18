@@ -299,13 +299,15 @@ public class LocalBrain {
         if (n.contains("categoria")) {
             return Reply.handled("En Ajustes → Catálogo toca «Categorías»: puedes agregar, renombrar, reordenar (↑ ↓) y borrar categorías vacías.");
         }
-        if (n.contains("foto") || n.contains("camara")) {
-            return Reply.handled("Pestaña Fotos → «Abrir cámara». Es la cámara propia de la app: la foto se guarda cifrada dentro de la app, " +
-                    "no aparece en tu galería y no se sube a ningún lado. Para verla o borrarla, toca la miniatura.");
+        if (n.contains("foto") || n.contains("camara") || n.contains("video") || n.contains("importar") || n.contains("galeria")) {
+            return Reply.handled("Pestaña Fotos → «Abrir cámara»: toma fotos o cambia a «Video» abajo del obturador para grabar (hasta 5 minutos). " +
+                    "Con «Importar» pasas fotos y videos de tu galería a la bóveda cifrada y luego puedes borrar los originales. " +
+                    "Todo queda cifrado dentro de la app, no aparece en tu galería y no se sube a ningún lado.");
         }
         if (n.contains("candado") || n.contains("bloqueo") || n.contains("contrasena") || n.contains("clave") || n.contains("huella") || n.contains("rostro") || n.contains("face") || n.contains("pin")) {
-            return Reply.handled("Para bloquear la app: Ajustes → Candado y privacidad → activa «Bloquear la app» y crea una contraseña de 4 a 8 números. " +
-                    "Guarda tu código de recuperación. Si tu teléfono tiene huella o rostro configurado, también puedes activar «Usar huella / rostro».");
+            return Reply.handled("Para bloquear la app: Ajustes → Candado y privacidad → «Activar candado». Creas un PIN de respaldo de 4 a 8 números " +
+                    "y recibes un código de recuperación. Para entrar usas la huella, el rostro o el PIN/patrón de tu teléfono, igual que en las apps de Google; " +
+                    "el PIN de la app es el respaldo.");
         }
         if (n.contains("historial") || n.contains("buscar pedido") || n.contains("ver pedidos") || n.contains("pedidos guardados")) {
             return Reply.handled("Pestaña Pedidos: escribe el nombre del cliente en el buscador o filtra por Pendientes, Pagados u Hoy. " +

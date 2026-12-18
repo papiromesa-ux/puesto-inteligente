@@ -1,11 +1,11 @@
 # Puesto Inteligente 🍎
 
-Aplicación Android **nativa** (Java + vistas del sistema, sin AndroidX ni dependencias externas) para vendedores de frutas: arma pedidos tocando productos, calcula el total al instante, guarda clientes e historial, toma fotos privadas cifradas y te ayuda con un asistente en español con voz.
+Aplicación Android **nativa** (Java + vistas del sistema, sin AndroidX ni dependencias externas) para vendedores de frutas: arma pedidos tocando productos, calcula el total al instante, guarda clientes e historial, toma fotos y videos privados cifrados (o los importa de tu galería), y te ayuda con un asistente en español con voz.
 
 - **Paquete:** `com.puestointeligente.app`
-- **Versión:** 1.0.1 (versionCode 2)
+- **Versión:** 1.0.2 (versionCode 3)
 - **Android:** 8.0 Oreo o superior (minSdk 26), compilada contra Android 15 (compileSdk/targetSdk 35)
-- **APK firmado:** descárgalo desde **[Releases](../../releases/latest)** (archivo `puesto-inteligente-v1.0.1.apk`)
+- **APK firmado:** descárgalo desde **[Releases](../../releases/latest)** (archivo `puesto-inteligente-v1.0.2.apk`)
 
 > El nombre que se muestra en el teléfono es **Puesto Inteligente**; dentro de la app puedes cambiar el nombre de tu puesto (Ajustes → Nombre de la app) y se usa en la cabecera, recibos y candado.
 
@@ -26,7 +26,8 @@ El APK del release está firmado con la llave comunitaria pública del repositor
 ### Pedido (pantalla principal)
 - Catálogo táctil agrupado por categorías con chips de filtro y 40 productos de ejemplo (frutas, dulces y jugos) a `$1.00`.
 - Toca un producto para sumar 1; el botón verde `− cantidad` sobre la tarjeta resta 1; mantener presionada la tarjeta también resta.
-- Barra inferior de vidrio con el **total instantáneo**, número de artículos y cliente. Tocar la barra abre la hoja del pedido con pasos `−` / `+` por producto.
+- Barra inferior de vidrio con el **total instantáneo**, número de artículos y el nombre del pedido: si le pones cliente dice **`PEDIDO DE MATILDA · 3 ARTÍCULOS`** y al tocarla se abre la hoja **«Pedido de Matilda»** con pasos `−` / `+` por producto.
+- La barra muestra la nota del pedido si la escribiste, o «Sin cliente · toca para agregar» si aún no tiene dueño. Todo el pedido en curso queda guardado aunque cierres la app.
 - Botón **Cobrar**: elige cliente, nota opcional, forma de pago (Efectivo, Transferencia, Tarjeta), efectivo recibido y **vuelto** calculado; guarda como **pagado** o **pendiente**.
 - **Nuevo pedido** (botón `+` en Pedidos o desde el asistente): pide el nombre del cliente, muestra clientes recientes y, si ya hay un pedido en curso, permite seguir con él, cobrarlo, guardarlo como pendiente o descartarlo.
 
@@ -36,11 +37,13 @@ El APK del release está firmado con la llave comunitaria pública del repositor
 - Detalle de cada pedido: cliente, nota, forma de pago, artículos con cantidades y precios, total.
 - Acciones: marcar como pagado, compartir recibo de texto, repetir pedido, editar/reabrir y eliminar.
 
-### Fotos privadas
-- Cámara propia dentro de la app (`CameraActivity` con Camera2): vista previa, flash, cambio de cámara, cuadrícula y obturador.
-- Cada foto se reduce a 2048 px, se **cifra con AES-256-GCM** usando una llave creada en **AndroidKeyStore** y se guarda solo en el almacenamiento interno privado de la app (`filesDir/private_photos`).
+### Fotos y videos privados
+- Cámara propia dentro de la app (`CameraActivity` con Camera2): vista previa, flash, cambio de cámara, cuadrícula, obturador y selector **Foto / Video**.
+- **Fotos:** se reducen a 2048 px, se **cifran con AES-256-GCM** usando una llave creada en **AndroidKeyStore** y se guardan solo en el almacenamiento interno privado de la app (`filesDir/private_photos`). Si el guardado falla, la app dice el motivo y te deja reintentar sin cerrar la cámara; la llave del Keystore se repara sola si quedó dañada.
+- **Videos:** grabación con sonido (hasta 5 minutos, toca para detener; pide permiso de micrófono y si lo niegas graba sin sonido), miniatura cifrada y reproducción dentro del visor privado con controles. Los archivos grandes se cifran por bloques de 128 KB (formato `PIF2`) para no llenar la memoria.
+- **Importar de la galería:** el botón **Importar** abre el selector del teléfono (fotos y videos, varios a la vez), los copia cifrados a la bóveda privada y después ofrece **«¿Borrar los originales?»** para borrarlos de la galería del teléfono y que solo queden como material de trabajo. En Android 11+ el sistema pide la confirmación de borrado; en Android 9 y 8 se usa el permiso de almacenamiento solo para eso.
 - **No** usa la cámara del sistema, **no** guarda en la galería ni en MediaStore, **no** se incluye en respaldos (`allowBackup=false`, `dataExtractionRules`).
-- Galería privada con miniaturas descifradas bajo demanda, visor a pantalla completa y eliminación definitiva.
+- Galería privada con miniaturas descifradas bajo demanda (las de video muestran duración), visor para fotos y videos, y eliminación definitiva.
 
 ### Asistente en español (voz y chat)
 - Burbujas de chat, sugerencias rápidas, entrada por teclado, micrófono con `SpeechRecognizer` (`es-ES`) y lectura opcional de respuestas con `TextToSpeech`.
@@ -59,15 +62,29 @@ El APK del release está firmado con la llave comunitaria pública del repositor
 ### Ajustes
 - Nombre de la app, símbolo de moneda, vibración.
 - **Catálogo**: editar nombre, precio, unidad, categoría e icono de cada producto; agregar, borrar (suave: los pedidos guardados conservan nombre y precio), reordenar con flechas; administrar categorías (crear, renombrar, reordenar y borrar solo si están vacías); restablecer el catálogo de ejemplo sin tocar los pedidos guardados.
-- **Candado y privacidad**: PIN de 4 a 8 números (hash PBKDF2 con sal), código de recuperación, huella/rostro con `BiometricPrompt` (Android 9+), bloqueo al salir y quitar candado.
+- **Candado y privacidad**: el desbloqueo principal es el **bloqueo del propio teléfono** (huella, rostro o PIN/patrón/contraseña del sistema con `BiometricPrompt`), con un **PIN de la app** como respaldo y un código de recuperación; bloqueo al salir y quitar candado.
 - **IA y voz**: activar/desactivar IA en línea, lectura por voz y proveedor propio.
 - Borrar chat.
 
 ### Candado y privacidad
-- Al activar el PIN se muestra un código de recuperación de un solo uso (al usarlo se genera otro).
+- Al activar el candado creas un **PIN de respaldo** de 4 a 8 números (hash PBKDF2 con sal) y recibes un código de recuperación de un solo uso (al usarlo se genera otro).
+- **Desbloqueo principal con el teléfono:** la capa de bloqueo usa la huella, el rostro o el PIN/patrón/contraseña que ya tienes configurado en el teléfono, igual que las apps de Google:
+  - Android 11+: `BiometricPrompt` del sistema con autenticadores `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` (sin botón negativo).
+  - Android 10: `BiometricPrompt` con `setDeviceCredentialAllowed(true)`.
+  - Android 9: huella/rostro con `BiometricPrompt` y opción «Usar PIN del teléfono» para el PIN/patrón del sistema.
+  - La pantalla de bloqueo muestra «Desbloquear» y un enlace discreto «Usar el PIN de la app» por si prefieres el respaldo. Si el teléfono no tiene ningún bloqueo configurado, se usa el PIN de la app.
 - Si el candado está activo, la app se bloquea al salir (configurable) y al volver desde la cámara privada si la app quedó en segundo plano.
-- `FLAG_SECURE` en todas las actividades: sin capturas de pantalla ni vista previa en recientes.
-- Sin cuentas, sin nube, sin anuncios, sin analíticas. Los datos (SQLite y fotos cifradas) viven solo en el teléfono y están excluidos de respaldos.
+- `FLAG_SECURE` en todas las actividades: sin capturas de pantalla ni vista previa en recientes (la pantalla se pone negra al intentar capturarla).
+- Sin cuentas, sin nube, sin anuncios, sin analíticas. Los datos (SQLite, fotos, videos y chat) viven solo en el teléfono y están excluidos de respaldos.
+
+### Novedades 1.0.2
+- Cámara arreglada: el guardado de fotos ya no se queda colgado ni falla en silencio; si algo sale mal verás el motivo y podrás reintentar. Se corrigió la orientación de la cámara frontal.
+- Grabación de video dentro de la cámara privada y reproducción en el visor.
+- Importación de fotos y videos existentes del teléfono a la bóveda cifrada, con opción de borrar los originales de la galería.
+- Candado rediseñado con el bloqueo del propio teléfono como forma principal y el PIN de la app como respaldo.
+- Pantalla de Fotos y videos sin botones repetidos (una sola fila «Abrir cámara» / «Importar»), miniaturas cuadradas alineadas y contador «FOTOS Y VIDEOS».
+- La barra del pedido y la hoja muestran «Pedido de Matilda» cuando el pedido tiene cliente; la versión en Ajustes se lee del paquete instalado.
+- Novedades 1.0.1: visibilidad de los servicios de voz y TTS en Android 11 o superior (`<queries>` en el manifiesto) y cancelación limpia del micrófono al cambiar de pantalla o abrir un diálogo.
 
 ---
 
@@ -86,8 +103,8 @@ El APK del release está firmado con la llave comunitaria pública del repositor
 El flujo [`.github/workflows/android.yml`](.github/workflows/android.yml) compila y firma el APK release con JDK 17, Android SDK 35 y Gradle 8.11.1 en cada push o pull request, sube el APK como artefacto y, al empujar una etiqueta `v*`, crea un **GitHub Release** con el APK adjunto.
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 ### Gradle local
@@ -103,7 +120,7 @@ Requisitos: JDK 17 y Android SDK con plataforma 35 y build-tools 35.0.0 (`ANDROI
 
 ```bash
 bash tools/build-termux.sh
-# APK firmado: dist/puesto-inteligente-v1.0.1.apk
+# APK firmado: dist/puesto-inteligente-v1.0.2.apk
 ```
 
 Necesita `android.jar` de la API 35 (`ANDROID_JAR=/ruta/android.jar` si no está en una ruta común) y las herramientas `aapt2`, `d8`, `apksigner` en el `PATH` o en `BUILD_TOOLS`.
@@ -138,21 +155,21 @@ app/
   src/main/
     AndroidManifest.xml
     java/com/puestointeligente/app/
-      MainActivity.java      navegación, hojas de pedido y cobro, candado, biometría, cámara
-      CameraActivity.java    cámara privada Camera2
-      HomeScreen.java        catálogo táctil y pedido actual
+      MainActivity.java      navegación, hojas de pedido y cobro, candado del teléfono, importar/borrar medios, cámara
+      CameraActivity.java    cámara privada Camera2: fotos y videos
+      HomeScreen.java        catálogo táctil y pedido actual («Pedido de Matilda»)
       OrdersScreen.java      historial, búsqueda, filtros y estadísticas
-      PhotosScreen.java      galería privada y visor
+      PhotosScreen.java      galería privada de fotos y videos, importar y borrar originales
       AssistantScreen.java   chat, voz (SpeechRecognizer), TTS e IA en línea
       SettingsScreen.java    ajustes, candado, IA y privacidad
       CatalogScreen.java     administración de productos y categorías
       LocalBrain.java        cerebro local en español (intenciones, productos, ventas)
       AiClient.java          respaldo opcional de IA en línea
-      Store.java             SQLite: catálogo, pedidos, fotos, chat
+      Store.java             SQLite: catálogo, pedidos, fotos y videos (esquema v2), chat
       Prefs.java             preferencias locales
-      PhotoStore.java        cifrado AES-GCM con AndroidKeyStore
+      PhotoStore.java        cifrado AES-GCM con AndroidKeyStore (PIF1 fotos / PIF2 videos)
       LockUtil.java          PBKDF2, PIN y código de recuperación
-      LockOverlay.java       pantalla de desbloqueo
+      LockOverlay.java       pantalla de desbloqueo (bloqueo del teléfono + PIN de respaldo)
       Ui.java, GlassView.java, LiquidBackgroundView.java, GlyphView.java, ...
     res/                     estilos, iconos adaptativos, fuente Archivo Black
 .github/workflows/android.yml

@@ -3,20 +3,31 @@ package com.puestointeligente.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.KeyguardManager;
+import android.app.PendingIntent;
+import android.app.RecoverableSecurityException;
+import android.content.ClipData;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,14 +44,20 @@ import android.widget.TextView;
 import com.puestointeligente.app.Models.Order;
 import com.puestointeligente.app.Models.OrderItem;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /** Actividad principal: navegación de vidrio, candado, hojas de pedido y cobro. */
 public class MainActivity extends Activity {
+    private static final String TAG = "MainActivity";
     private static final int REQ_PERM_CAMERA = 201;
     private static final int REQ_PERM_MIC = 202;
+    private static final int REQ_PERM_STORAGE = 203;
     private static final int REQ_CAMERA_ACT = 301;
+    private static final int REQ_PICK_MEDIA = 302;
+    private static final int REQ_DELETE_MEDIA = 303;
+    private static final int REQ_CONFIRM_CREDENTIAL = 304;
 
     private static final String[] TABS = {"home", "orders", "photos", "assistant", "settings"};
     private static final String[] TAB_LABELS = {"Pedido", "Pedidos", "Fotos", "Asistente", "Ajustes"};
@@ -68,7 +85,13 @@ public class MainActivity extends Activity {
     private boolean launchingCamera = false;
     private boolean pendingLock = false;
     private boolean locked = false;
+    private boolean biometricPromptShowing = false;
+    private boolean suppressDevicePrompt = false;
+    private boolean launchingDeviceCredential = false;
+    private boolean credentialEnabling = false;
+    private CancellationSignal unlockSignal;
     private LockOverlay lockOverlay;
+    private List<Uri> pendingDeleteUris;
     private boolean edgeInsetsKnown = false;
     private int insetTop = 0;
     private int insetBottom = 0;
@@ -227,6 +250,12 @@ public class MainActivity extends Activity {
         if (pendingLock && prefs.lockEnabled() && prefs.lockOnLeave() && !locked) {
             pendingLock = false;
             showLockOverlay();
+            return;
+        }
+        // Si el diálogo del sistema se canceló al salir y volver, se ofrece otra vez.
+        if (locked && lockOverlay != null && lockOverlay.isSystemMode() && systemUnlockActive()
+                && !biometricPromptShowing && !suppressDevicePrompt && !launchingDeviceCredential) {
+            root.postDelayed(this::promptDeviceUnlock, 320);
         }
     }
 
@@ -347,24 +376,41 @@ public class MainActivity extends Activity {
     private void showLockOverlay() {
         if (locked || isFinishing()) return;
         locked = true;
+        biometricPromptShowing = false;
+        launchingDeviceCredential = false;
+        suppressDevicePrompt = false;
         hiddenKeyboard();
         Ui.dismissAllDialogs();
-        lockOverlay = new LockOverlay(this, new LockOverlay.Listener() {
+        final boolean systemFirst = systemUnlockActive();
+        lockOverlay = new LockOverlay(this, systemFirst, new LockOverlay.Listener() {
             @Override public void onUnlocked() {
                 hideLockOverlay();
             }
-            @Override public void onBiometricRequested() {
-                promptBiometric(true);
+            @Override public void onUseSystemUnlock() {
+                suppressDevicePrompt = false;
+                promptDeviceUnlock();
             }
         });
         root.addView(lockOverlay.view(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        lockOverlay.resetAndFocus();
+        if (systemFirst) {
+            lockOverlay.reset();
+            root.postDelayed(this::promptDeviceUnlock, 380);
+        } else {
+            lockOverlay.resetAndFocus();
+        }
     }
 
     private void hideLockOverlay() {
         locked = false;
         pendingLock = false;
+        biometricPromptShowing = false;
+        launchingDeviceCredential = false;
+        suppressDevicePrompt = false;
+        if (unlockSignal != null) {
+            try { unlockSignal.cancel(); } catch (Exception ignored) {}
+            unlockSignal = null;
+        }
         App.cameraBackgrounded = false;
         if (lockOverlay != null) {
             try { root.removeView(lockOverlay.view()); } catch (Exception ignored) {}
@@ -381,10 +427,11 @@ public class MainActivity extends Activity {
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout col = Ui.column(this);
-        col.addView(Ui.text(this, changing ? "Cambiar PIN" : "Crear PIN y activar candado", 18f, Ui.INK));
+        col.addView(Ui.text(this, changing ? "Cambiar PIN de la app" : "Activar candado", 18f, Ui.INK));
         col.addView(Ui.space(this, 6));
-        TextView desc = Ui.text(this, "Elige un PIN de 4 a 8 números. Lo usarás para entrar a la app. "
-                + "Al guardarlo te mostraremos un código de recuperación para el caso de que lo olvides.", 10.5f, Ui.INK_SOFT);
+        TextView desc = Ui.text(this, "Crea un PIN de respaldo de 4 a 8 números. Lo normal será que desbloquees con la huella, "
+                + "el rostro o el PIN/patrón de tu teléfono; este PIN sirve si ese bloqueo no está disponible. "
+                + "Al guardarlo te mostraremos un código de recuperación.", 10.5f, Ui.INK_SOFT);
         desc.setLineSpacing(0, 1.12f);
         col.addView(desc);
         col.addView(Ui.space(this, 12));
@@ -444,7 +491,7 @@ public class MainActivity extends Activity {
     }
 
     public void disableLockWithConfirm() {
-        confirm("¿Quitar candado?", "El PIN y la huella o rostro se desactivarán. Cualquiera que tenga tu teléfono podrá abrir la app.", "Quitar candado", true, () -> {
+        confirm("¿Quitar candado?", "El PIN de la app y el desbloqueo con el teléfono se desactivarán. Cualquiera que tenga tu teléfono podrá abrir la app.", "Quitar candado", true, () -> {
             prefs.clearPin();
             if (locked) hideLockOverlay();
             vibrate(18);
@@ -498,82 +545,192 @@ public class MainActivity extends Activity {
         dlg.show();
     }
 
-    public void toggleBiometric() {
+    /** El teléfono tiene huella/rostro o PIN/patrón/contraseña configurado. */
+    public boolean hasDeviceLock() {
+        try {
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            return km != null && km.isDeviceSecure();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** El desbloqueo principal es el del teléfono (huella, rostro o credencial del dispositivo). */
+    public boolean systemUnlockActive() {
+        return prefs.lockEnabled() && prefs.systemUnlock()
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && hasDeviceLock();
+    }
+
+    /** Activa o desactiva el uso del bloqueo del propio teléfono como forma principal de desbloqueo. */
+    public void toggleSystemUnlock() {
         if (!prefs.lockEnabled()) {
-            toast("Primero crea tu PIN");
+            toast("Primero crea tu PIN de respaldo");
             openPinSetup();
             return;
         }
-        if (prefs.biometricEnabled()) {
-            prefs.setBiometricEnabled(false);
-            toast("Huella o rostro desactivado");
+        if (prefs.systemUnlock()) {
+            prefs.setSystemUnlock(false);
+            vibrate(10);
+            toast("Bloqueo del teléfono desactivado; usarás el PIN de la app");
             if (settings != null) settings.refresh();
+            if (locked && lockOverlay != null) lockOverlay.showPinMode(true, null);
             return;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            toast("La huella o rostro necesita Android 9 o superior");
+            toast("El bloqueo del teléfono necesita Android 9 o superior");
             return;
         }
-        promptBiometric(false);
+        if (!hasDeviceLock()) {
+            toast("Configura huella, rostro o PIN/patrón en los ajustes de tu teléfono");
+            return;
+        }
+        promptDeviceUnlock(true);
     }
 
-    private void promptBiometric(final boolean fromLock) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            if (fromLock) {
-                if (lockOverlay != null) lockOverlay.showError("Usa tu PIN para desbloquear");
-                else toast("Usa tu PIN para desbloquear");
-            } else {
-                toast("La huella o rostro necesita Android 9 o superior");
+    private void promptDeviceUnlock() {
+        promptDeviceUnlock(false);
+    }
+
+    /**
+     * Abre el diálogo del sistema (huella, rostro o PIN/patrón/contraseña del teléfono).
+     * enabling=true: se usa desde Ajustes para confirmar y activar el bloqueo del teléfono.
+     */
+    private void promptDeviceUnlock(final boolean enabling) {
+        if (!enabling && (!locked || lockOverlay == null)) return;
+        if (enabling && (locked || isFinishing())) return;
+        if (biometricPromptShowing || launchingDeviceCredential) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !hasDeviceLock()) {
+            if (enabling) {
+                toast("Configura huella, rostro o PIN/patrón en los ajustes de tu teléfono");
+            } else if (locked && lockOverlay != null) {
+                if (lockOverlay.isSystemMode()) {
+                    lockOverlay.setInfo("Tu teléfono no tiene bloqueo de pantalla; usa el PIN de la app.");
+                } else {
+                    lockOverlay.showPinMode(true, null);
+                }
             }
             return;
         }
+        suppressDevicePrompt = false;
         try {
-            BiometricPrompt prompt = new BiometricPrompt.Builder(this)
-                    .setTitle(fromLock ? "Desbloquear " + prefs.appName() : "Activar huella o rostro")
-                    .setSubtitle(fromLock ? "Usa tu huella o rostro" : "Confirma tu identidad para activar el desbloqueo")
-                    .setNegativeButton("Usar PIN", getMainExecutor(), (dialog, which) -> {
-                        if (fromLock && lockOverlay != null) lockOverlay.showError("Usa tu PIN para desbloquear");
-                    })
-                    .build();
-            prompt.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+            final CancellationSignal signal = new CancellationSignal();
+            BiometricPrompt.Builder b = new BiometricPrompt.Builder(this)
+                    .setTitle(enabling ? "Activar bloqueo del teléfono" : "Desbloquear " + prefs.appName())
+                    .setSubtitle(enabling ? "Confirma tu identidad para usar el bloqueo de tu teléfono"
+                            : "Usa tu huella, rostro o el PIN/patrón de tu teléfono");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                b.setDeviceCredentialAllowed(true);
+            } else {
+                // Android 9: la huella/rostro del sistema y el PIN/patrón del teléfono van en dos pasos.
+                b.setNegativeButton("Usar PIN del teléfono", getMainExecutor(), (dialog, which) -> {
+                    suppressDevicePrompt = true;
+                    try { signal.cancel(); } catch (Exception ignored) {}
+                    launchCredentialConfirm(enabling);
+                });
+            }
+            unlockSignal = signal;
+            biometricPromptShowing = true;
+            b.build().authenticate(signal, getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
                 @Override
                 public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                    if (fromLock) {
-                        hideLockOverlay();
-                    } else {
-                        prefs.setBiometricEnabled(true);
-                        vibrate(16);
-                        toast("Huella o rostro activado");
+                    biometricPromptShowing = false;
+                    unlockSignal = null;
+                    suppressDevicePrompt = false;
+                    if (enabling) {
+                        prefs.setSystemUnlock(true);
+                        vibrate(18);
+                        toast("Bloqueo del teléfono activado");
                         if (settings != null) settings.refresh();
+                    } else {
+                        vibrate(14);
+                        hideLockOverlay();
                     }
                 }
 
                 @Override
                 public void onAuthenticationError(int errorCode, CharSequence errString) {
-                    boolean cancel = errorCode == 5 || errorCode == 10 || errorCode == 13;
-                    if (fromLock) {
-                        if (!cancel && lockOverlay != null) {
-                            lockOverlay.showError("No se pudo verificar. Usa tu PIN o inténtalo otra vez.");
-                        }
-                    } else {
-                        prefs.setBiometricEnabled(false);
-                        if (!cancel) toast("No se pudo activar. Configura huella o rostro en tu teléfono.");
+                    biometricPromptShowing = false;
+                    unlockSignal = null;
+                    if (launchingDeviceCredential) return; // sigue en la pantalla de PIN/patrón del teléfono
+                    boolean cancelled = errorCode == BiometricPrompt.BIOMETRIC_ERROR_CANCELED
+                            || errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
+                            || errorCode == 13
+                            || errorCode == 4;
+                    if (enabling) {
+                        if (!cancelled) toast("No se pudo activar el bloqueo del teléfono");
                         if (settings != null) settings.refresh();
+                        return;
+                    }
+                    suppressDevicePrompt = true;
+                    if (locked && lockOverlay != null && lockOverlay.isSystemMode()) {
+                        lockOverlay.setInfo(cancelled
+                                ? "Puedes intentar de nuevo o usar el PIN de la app."
+                                : "No se pudo verificar con el teléfono. Inténtalo de nuevo o usa el PIN de la app.");
                     }
                 }
 
                 @Override
                 public void onAuthenticationFailed() {
-                    if (fromLock && lockOverlay != null) {
-                        lockOverlay.showError("No reconocido. Intenta otra vez o usa tu PIN.");
+                    if (!enabling && locked && lockOverlay != null) {
+                        lockOverlay.setInfo("No te reconocí. Inténtalo de nuevo o usa el PIN de la app.");
                     }
                 }
             });
+        } catch (Throwable e) {
+            biometricPromptShowing = false;
+            unlockSignal = null;
+            Log.e(TAG, "No se pudo abrir el desbloqueo del sistema", e);
+            if (enabling) {
+                toast("No se pudo abrir el bloqueo del teléfono en este dispositivo");
+            } else if (locked && lockOverlay != null) {
+                lockOverlay.showPinMode(true, "Usa tu PIN de respaldo para desbloquear");
+            }
+        }
+    }
+
+    /** Android 9: pantalla del sistema para PIN, patrón o contraseña del teléfono. */
+    @SuppressWarnings("deprecation")
+    private Intent credentialIntent(boolean enabling) {
+        try {
+            KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            if (km == null) return null;
+            return km.createConfirmDeviceCredentialIntent(
+                    enabling ? "Activar bloqueo del teléfono" : "Desbloquear " + prefs.appName(),
+                    enabling ? "Confirma el bloqueo de tu teléfono" : "Usa tu PIN, patrón o contraseña del teléfono");
         } catch (Exception e) {
-            if (fromLock) {
-                if (lockOverlay != null) lockOverlay.showError("Usa tu PIN para desbloquear");
-            } else {
-                toast("No se pudo abrir la verificación biométrica");
+            return null;
+        }
+    }
+
+    private void launchCredentialConfirm(final boolean enabling) {
+        credentialEnabling = enabling;
+        Intent i = credentialIntent(enabling);
+        if (i == null) {
+            launchingDeviceCredential = false;
+            biometricPromptShowing = false;
+            unlockSignal = null;
+            suppressDevicePrompt = true;
+            if (enabling) {
+                toast("No se pudo abrir el bloqueo del teléfono");
+                if (settings != null) settings.refresh();
+            } else if (locked && lockOverlay != null) {
+                lockOverlay.setInfo("Puedes intentar de nuevo o usar el PIN de la app.");
+            }
+            return;
+        }
+        launchingDeviceCredential = true;
+        suppressDevicePrompt = true;
+        try {
+            startActivityForResult(i, REQ_CONFIRM_CREDENTIAL);
+        } catch (Exception e) {
+            launchingDeviceCredential = false;
+            Log.e(TAG, "No se pudo abrir la confirmación del bloqueo del teléfono", e);
+            if (enabling) toast("No se pudo abrir el bloqueo del teléfono");
+            else if (locked && lockOverlay != null) {
+                lockOverlay.setInfo("Puedes intentar de nuevo o usar el PIN de la app.");
             }
         }
     }
@@ -601,6 +758,142 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Abre el selector del teléfono para importar fotos y videos a la bóveda privada. */
+    public void pickMedia() {
+        if (locked) return;
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            launchingCamera = true;
+            startActivityForResult(Intent.createChooser(i, "Elige fotos o videos"), REQ_PICK_MEDIA);
+        } catch (Exception e) {
+            launchingCamera = false;
+            Log.e(TAG, "No se pudo abrir el selector de medios", e);
+            toast("No se pudo abrir la galería de tu teléfono");
+        }
+    }
+
+    /** Pide borrar de la galería del teléfono los originales ya importados. */
+    public void deleteOriginals(List<Uri> rawUris) {
+        if (rawUris == null || rawUris.isEmpty()) return;
+        List<Uri> mediaOnly = new ArrayList<>();
+        List<Uri> candidates = new ArrayList<>();
+        for (Uri raw : rawUris) {
+            if (raw == null) continue;
+            Uri n = toMediaStoreUri(raw);
+            if (n != null) {
+                if (!mediaOnly.contains(n)) mediaOnly.add(n);
+                if (!candidates.contains(n)) candidates.add(n);
+            }
+            if ("content".equals(raw.getScheme()) && !candidates.contains(raw)) candidates.add(raw);
+        }
+        if (candidates.isEmpty()) {
+            toast("No pude ubicar los originales en la galería del teléfono");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            PendingIntent pi = null;
+            try {
+                pi = MediaStore.createDeleteRequest(getContentResolver(), mediaOnly.isEmpty() ? candidates : mediaOnly);
+            } catch (Throwable t) {
+                Log.e(TAG, "createDeleteRequest falló; se intenta borrar directo", t);
+            }
+            if (pi != null) {
+                try {
+                    pendingDeleteUris = candidates;
+                    launchingCamera = true;
+                    startIntentSenderForResult(pi.getIntentSender(), REQ_DELETE_MEDIA, null, 0, 0, 0);
+                    return;
+                } catch (Throwable t) {
+                    launchingCamera = false;
+                    Log.e(TAG, "No se pudo abrir la confirmación de borrado", t);
+                }
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            deleteQueueApi29(new ArrayList<>(candidates));
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            pendingDeleteUris = candidates;
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_PERM_STORAGE);
+            return;
+        }
+        deleteLegacyDirect(candidates);
+    }
+
+    private void deleteLegacyDirect(List<Uri> uris) {
+        int ok = 0;
+        for (Uri u : uris) {
+            try {
+                if (getContentResolver().delete(u, null, null) > 0) ok++;
+            } catch (Exception e) {
+                Log.w(TAG, "No se pudo borrar el original " + u, e);
+            }
+        }
+        toast(ok > 0 ? "Originales borrados de la galería" : "No se pudieron borrar los originales");
+    }
+
+    /**
+     * Android 10: borra uno por uno; si el sistema pide confirmación, la muestra y luego
+     * continúa con el resto de la cola.
+     */
+    private void deleteQueueApi29(List<Uri> queue) {
+        for (int i = 0; i < queue.size(); i++) {
+            Uri u = queue.get(i);
+            try {
+                getContentResolver().delete(u, null, null);
+            } catch (RecoverableSecurityException rse) {
+                List<Uri> rest = new ArrayList<>(queue.subList(i, queue.size()));
+                pendingDeleteUris = rest;
+                try {
+                    launchingCamera = true;
+                    startIntentSenderForResult(rse.getUserAction().getActionIntent().getIntentSender(),
+                            REQ_DELETE_MEDIA, null, 0, 0, 0);
+                } catch (Exception e) {
+                    launchingCamera = false;
+                    Log.e(TAG, "No se pudo pedir confirmación para borrar", e);
+                    toast("No se pudo pedir permiso para borrar los originales");
+                }
+                return;
+            } catch (Exception e) {
+                Log.w(TAG, "No se pudo borrar el original " + u, e);
+            }
+        }
+        pendingDeleteUris = null;
+        toast("Originales borrados de la galería");
+    }
+
+    /** Convierte documentos de medios (image:123 / video:123) a URIs de MediaStore. */
+    private Uri toMediaStoreUri(Uri u) {
+        if (u == null) return null;
+        try {
+            if ("content".equals(u.getScheme())) {
+                String auth = u.getAuthority() == null ? "" : u.getAuthority();
+                if ("media".equals(auth)) return u;
+                if (auth.startsWith("com.android.providers.media")) {
+                    String seg = u.getLastPathSegment();
+                    if (seg != null) {
+                        int colon = seg.indexOf(':');
+                        String type = colon > 0 ? seg.substring(0, colon) : "";
+                        String id = colon >= 0 ? seg.substring(colon + 1) : seg;
+                        if (id.matches("\\d+")) {
+                            Uri base = "video".equals(type) ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                                    : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                            return base.buildUpon().appendPath(id).build();
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo normalizar " + u, e);
+        }
+        return null;
+    }
+
     public void requestMicPermission(Runnable onGranted) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             if (onGranted != null) onGranted.run();
@@ -623,6 +916,11 @@ public class MainActivity extends Activity {
             pendingMicCallback = null;
             if (granted && cb != null) cb.run();
             else toast("Sin permiso de micrófono. Puedes escribir en el asistente.");
+        } else if (requestCode == REQ_PERM_STORAGE) {
+            List<Uri> uris = pendingDeleteUris;
+            pendingDeleteUris = null;
+            if (granted && uris != null) deleteLegacyDirect(uris);
+            else toast("Sin permiso de almacenamiento no puedo borrar los originales");
         }
     }
 
@@ -640,7 +938,67 @@ public class MainActivity extends Activity {
             }
             if (photos != null) photos.refresh();
             if (resultCode == RESULT_OK) {
-                toast("Foto guardada cifrada en Fotos privadas");
+                String kind = data == null ? null : data.getStringExtra("media_kind");
+                toast("video".equals(kind) ? "Video guardado cifrado en Fotos y videos privados"
+                        : "Foto guardada cifrada en Fotos y videos privados");
+            }
+        } else if (requestCode == REQ_PICK_MEDIA) {
+            launchingCamera = false;
+            if (resultCode == RESULT_OK && data != null) {
+                List<Uri> uris = new ArrayList<>();
+                ClipData clip = data.getClipData();
+                if (clip != null) {
+                    for (int i = 0; i < clip.getItemCount(); i++) {
+                        Uri u = clip.getItemAt(i).getUri();
+                        if (u != null) uris.add(u);
+                    }
+                } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                }
+                if (uris.isEmpty()) {
+                    toast("No se eligió ninguna foto o video");
+                } else {
+                    if (photos == null) navigate("photos");
+                    if (photos != null) photos.importFromUris(uris);
+                }
+            }
+        } else if (requestCode == REQ_DELETE_MEDIA) {
+            launchingCamera = false;
+            List<Uri> pending = pendingDeleteUris;
+            pendingDeleteUris = null;
+            if (resultCode == RESULT_OK) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                        && pending != null && !pending.isEmpty()) {
+                    deleteQueueApi29(new ArrayList<>(pending));
+                } else {
+                    toast("Originales borrados de la galería");
+                }
+            } else {
+                toast("No se borraron los originales");
+            }
+        } else if (requestCode == REQ_CONFIRM_CREDENTIAL) {
+            final boolean enabling = credentialEnabling;
+            launchingDeviceCredential = false;
+            biometricPromptShowing = false;
+            unlockSignal = null;
+            if (resultCode == RESULT_OK) {
+                suppressDevicePrompt = false;
+                if (enabling) {
+                    prefs.setSystemUnlock(true);
+                    vibrate(18);
+                    toast("Bloqueo del teléfono activado");
+                    if (settings != null) settings.refresh();
+                } else {
+                    vibrate(14);
+                    hideLockOverlay();
+                }
+            } else {
+                suppressDevicePrompt = true;
+                if (enabling) {
+                    if (settings != null) settings.refresh();
+                } else if (locked && lockOverlay != null && lockOverlay.isSystemMode()) {
+                    lockOverlay.setInfo("Puedes intentar de nuevo o usar el PIN de la app.");
+                }
             }
         }
     }
@@ -742,12 +1100,12 @@ public class MainActivity extends Activity {
 
         void render() {
             Order d = store.getOrCreateDraft();
-            titleView.setText("Pedido #" + d.number());
+            String client = d.client == null ? "" : d.client.trim();
+            String note = d.note == null ? "" : d.note.trim();
+            titleView.setText(client.isEmpty() ? "Pedido #" + d.number() : "Pedido de " + client);
             int count = d.itemCount();
             subtitleView.setText(count == 0 ? "Aún no hay productos"
                     : count + (count == 1 ? " artículo" : " artículos") + " · toca − o + para ajustar");
-            String client = d.client == null ? "" : d.client.trim();
-            String note = d.note == null ? "" : d.note.trim();
             if (client.isEmpty()) {
                 clientView.setText("Agregar cliente (opcional)");
             } else {

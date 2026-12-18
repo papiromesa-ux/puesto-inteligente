@@ -53,7 +53,8 @@ public final class Prefs {
     }
     public void clearPin() {
         sp.edit().remove("pin_hash").remove("pin_salt").remove("pin_len")
-                .putBoolean("lock_enabled", false).putBoolean("biometric_enabled", false).apply();
+                .putBoolean("lock_enabled", false).putBoolean("biometric_enabled", false)
+                .putBoolean("system_unlock", true).apply();
     }
     public String recoveryHash() { return sp.getString("recovery_hash", ""); }
     public String recoverySalt() { return sp.getString("recovery_salt", ""); }
@@ -62,6 +63,9 @@ public final class Prefs {
     }
     public boolean biometricEnabled() { return sp.getBoolean("biometric_enabled", false); }
     public void setBiometricEnabled(boolean v) { sp.edit().putBoolean("biometric_enabled", v).apply(); }
+    /** Desbloquear con el bloqueo del propio teléfono (huella, rostro o PIN/patrón/contraseña). */
+    public boolean systemUnlock() { return sp.getBoolean("system_unlock", true); }
+    public void setSystemUnlock(boolean v) { sp.edit().putBoolean("system_unlock", v).apply(); }
     public boolean lockOnLeave() { return sp.getBoolean("lock_on_leave", true); }
     public void setLockOnLeave(boolean v) { sp.edit().putBoolean("lock_on_leave", v).apply(); }
 

@@ -61,6 +61,10 @@ public final class Models {
         public String filename;
         public String caption;
         public long createdAt;
+        public String kind = "photo"; // "photo" o "video"
+        public long durationMs;
+
+        public boolean isVideo() { return "video".equals(kind); }
     }
 
     public static class ChatMsg {

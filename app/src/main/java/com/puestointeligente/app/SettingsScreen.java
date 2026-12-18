@@ -3,6 +3,7 @@ package com.puestointeligente.app;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
@@ -233,7 +234,15 @@ public class SettingsScreen {
         TextView clearChat = Ui.lightButton(c, "Borrar chat", v -> confirmClearChat());
         dataBtns.addView(clearChat);
         dataBtns.addView(new Space(c), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView aboutTag = Ui.textCenter(c, "Versión 1.0.0", 9f, Ui.INK_SOFT);
+        TextView aboutTag = Ui.textCenter(c, "", 9f, Ui.INK_SOFT);
+        try {
+            String v = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            aboutTag.setText("Versión " + (v == null ? "" : v));
+        } catch (Exception ignored) {
+            aboutTag.setText("Versión 1.0.2");
+        }
+        aboutTag.setTextSize(9f);
+        aboutTag.setTextColor(Ui.INK_SOFT);
         dataBtns.addView(aboutTag);
         pcol.addView(dataBtns, Ui.lpMatchWrap());
         privacyCard.addView(pcol, Ui.lpMatchWrap());
@@ -270,16 +279,45 @@ public class SettingsScreen {
         LinearLayout col = Ui.column(c);
         boolean on = prefs.lockEnabled();
 
-        LinearLayout pinRow = Ui.row(c);
-        pinRow.addView(rowTexts("Bloquear la app", on ? "Activado · PIN de " + prefs.pinLength() + " números" : "Desactivado · cualquiera puede abrir la app"),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        pinRow.addView(Ui.darkButton(c, on ? "Cambiar PIN" : "Crear PIN", v -> host.openPinSetup()));
-        col.addView(pinRow, Ui.lpMatchWrap());
+        if (!on) {
+            LinearLayout pinRow = Ui.row(c);
+            pinRow.addView(rowTexts("Bloquear la app", "Desactivado · cualquiera puede abrir la app"),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            pinRow.addView(Ui.darkButton(c, "Activar candado", v -> host.openPinSetup()));
+            col.addView(pinRow, Ui.lpMatchWrap());
+            col.addView(Ui.space(c, 8));
+            col.addView(hint("Al activarlo desbloqueas con la huella, el rostro o el PIN/patrón de tu teléfono. "
+                    + "Creas además un PIN de respaldo de 4 a 8 números y un código de recuperación. "
+                    + "La app se bloquea al salir y oculta su vista previa en recientes."));
+        } else {
+            boolean sysOn = prefs.systemUnlock();
+            boolean deviceLock = host.hasDeviceLock();
+            boolean modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+            String sysDesc;
+            if (!modern) sysDesc = "Necesita Android 9 o superior; se usa el PIN de la app";
+            else if (!deviceLock) sysDesc = "Configura huella, rostro o PIN/patrón en tu teléfono";
+            else if (sysOn) sysDesc = "Huella, rostro o PIN/patrón de tu teléfono";
+            else sysDesc = "Desactivado · se usa solo el PIN de la app";
 
-        if (on) {
-            col.addView(Ui.space(c, 12));
+            LinearLayout sysRow = Ui.row(c);
+            sysRow.addView(rowTexts("Bloqueo del teléfono", sysDesc),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView sysToggle = togglePill(sysOn, "Activado", "Desactivado", v -> host.toggleSystemUnlock());
+            if (!modern || !deviceLock) sysToggle.setAlpha(0.5f);
+            sysRow.addView(sysToggle);
+            col.addView(sysRow, Ui.lpMatchWrap());
+
+            col.addView(Ui.space(c, 11));
+            LinearLayout pinRow = Ui.row(c);
+            pinRow.addView(rowTexts("PIN de la app", "Respaldo de " + prefs.pinLength()
+                            + " números · cámbialo cuando quieras"),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            pinRow.addView(Ui.lightButton(c, "Cambiar", v -> host.openPinSetup()));
+            col.addView(pinRow, Ui.lpMatchWrap());
+
+            col.addView(Ui.space(c, 11));
             LinearLayout leaveRow = Ui.row(c);
-            leaveRow.addView(rowTexts("Bloquear al salir", "Pide el PIN cada vez que vuelves a la app"),
+            leaveRow.addView(rowTexts("Bloquear al salir", "Pide desbloqueo cada vez que vuelves a la app"),
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             leaveRow.addView(togglePill(prefs.lockOnLeave(), "Activado", "Desactivado", v -> {
                 prefs.setLockOnLeave(!prefs.lockOnLeave());
@@ -287,13 +325,6 @@ public class SettingsScreen {
                 rebuildLockSection();
             }));
             col.addView(leaveRow, Ui.lpMatchWrap());
-
-            col.addView(Ui.space(c, 11));
-            LinearLayout bioRow = Ui.row(c);
-            bioRow.addView(rowTexts("Huella o rostro", prefs.biometricEnabled() ? "Activado con BiometricPrompt" : "Usa la biometría de tu teléfono para desbloquear"),
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            bioRow.addView(togglePill(prefs.biometricEnabled(), "Activado", "Desactivado", v -> host.toggleBiometric()));
-            col.addView(bioRow, Ui.lpMatchWrap());
 
             col.addView(Ui.space(c, 11));
             LinearLayout recRow = Ui.row(c);
@@ -306,17 +337,14 @@ public class SettingsScreen {
             col.addView(Ui.divider(c));
             col.addView(Ui.space(c, 11));
             LinearLayout offRow = Ui.row(c);
-            offRow.addView(rowTexts("Quitar candado", "Desactiva el PIN y la biometría"), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            offRow.addView(rowTexts("Quitar candado", "Desactiva el PIN y el bloqueo del teléfono en la app"),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView offBtn = Ui.textCenter(c, "Quitar", 11.5f, Ui.DANGER);
             offBtn.setPadding(Ui.dp(c, 15), Ui.dp(c, 9), Ui.dp(c, 15), Ui.dp(c, 9));
             offBtn.setBackground(Ui.ripple(Ui.pill(0x33B3261E, 1, 0x66B3261E, c), 0x33B3261E));
             offBtn.setOnClickListener(v -> host.disableLockWithConfirm());
             offRow.addView(offBtn);
             col.addView(offRow, Ui.lpMatchWrap());
-        } else {
-            col.addView(Ui.space(c, 8));
-            col.addView(hint("Crea un PIN de 4 a 8 números. Recibirás un código de recuperación y podrás activar huella o rostro. "
-                    + "La app se bloquea al salir y oculta su vista previa en recientes."));
         }
         lockCard.addView(col, Ui.lpMatchWrap());
         lockBox.addView(lockCard, Ui.lpMatchWrap());

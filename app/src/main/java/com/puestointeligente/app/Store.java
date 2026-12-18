@@ -25,7 +25,7 @@ import java.util.Locale;
  */
 public class Store extends SQLiteOpenHelper {
     private static final String DB_NAME = "puesto_inteligente.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
     private static Store instance;
 
     private final Context appContext;
@@ -81,7 +81,9 @@ public class Store extends SQLiteOpenHelper {
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "filename TEXT NOT NULL," +
                 "caption TEXT NOT NULL DEFAULT ''," +
-                "created_at INTEGER NOT NULL DEFAULT 0)");
+                "created_at INTEGER NOT NULL DEFAULT 0," +
+                "kind TEXT NOT NULL DEFAULT 'photo'," +
+                "duration_ms INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE chat(" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "role TEXT NOT NULL," +
@@ -92,7 +94,12 @@ public class Store extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // versión 1: sin migraciones todavía
+        // versión 1: fotos privadas
+        // versión 2: fotos y videos privados (tipo y duración)
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE photos ADD COLUMN kind TEXT NOT NULL DEFAULT 'photo'");
+            db.execSQL("ALTER TABLE photos ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0");
+        }
     }
 
     // ------------------------------------------------------------------
@@ -762,16 +769,41 @@ public class Store extends SQLiteOpenHelper {
     // ------------------------------------------------------------------
 
     public synchronized Photo addPhoto(String filename, String caption) {
+        return addPhoto(filename, caption, "photo", 0);
+    }
+
+    public synchronized Photo addPhoto(String filename, String caption, String kind, long durationMs) {
+        long now = System.currentTimeMillis();
+        String k = "video".equals(kind) ? "video" : "photo";
         ContentValues cv = new ContentValues();
         cv.put("filename", filename);
         cv.put("caption", caption == null ? "" : caption);
-        cv.put("created_at", System.currentTimeMillis());
+        cv.put("created_at", now);
+        cv.put("kind", k);
+        cv.put("duration_ms", Math.max(0, durationMs));
         long id = getWritableDatabase().insert("photos", null, cv);
+        if (id == -1) return null;
         Photo p = new Photo();
         p.id = id;
         p.filename = filename;
         p.caption = caption == null ? "" : caption;
-        p.createdAt = System.currentTimeMillis();
+        p.createdAt = now;
+        p.kind = k;
+        p.durationMs = Math.max(0, durationMs);
+        return p;
+    }
+
+    private Photo readPhoto(Cursor c) {
+        Photo p = new Photo();
+        p.id = c.getLong(c.getColumnIndexOrThrow("id"));
+        p.filename = c.getString(c.getColumnIndexOrThrow("filename"));
+        p.caption = c.getString(c.getColumnIndexOrThrow("caption"));
+        p.createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"));
+        int ki = c.getColumnIndex("kind");
+        String k = ki >= 0 ? c.getString(ki) : "photo";
+        p.kind = "video".equals(k) ? "video" : "photo";
+        int di = c.getColumnIndex("duration_ms");
+        p.durationMs = di >= 0 ? c.getLong(di) : 0;
         return p;
     }
 
@@ -779,12 +811,7 @@ public class Store extends SQLiteOpenHelper {
         List<Photo> out = new ArrayList<>();
         try (Cursor c = getReadableDatabase().rawQuery("SELECT * FROM photos ORDER BY created_at DESC, id DESC", null)) {
             while (c.moveToNext()) {
-                Photo p = new Photo();
-                p.id = c.getLong(c.getColumnIndexOrThrow("id"));
-                p.filename = c.getString(c.getColumnIndexOrThrow("filename"));
-                p.caption = c.getString(c.getColumnIndexOrThrow("caption"));
-                p.createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"));
-                out.add(p);
+                out.add(readPhoto(c));
             }
         }
         return out;
@@ -794,12 +821,7 @@ public class Store extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT * FROM photos WHERE id=?",
                 new String[]{String.valueOf(id)})) {
             if (c.moveToFirst()) {
-                Photo p = new Photo();
-                p.id = c.getLong(c.getColumnIndexOrThrow("id"));
-                p.filename = c.getString(c.getColumnIndexOrThrow("filename"));
-                p.caption = c.getString(c.getColumnIndexOrThrow("caption"));
-                p.createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"));
-                return p;
+                return readPhoto(c);
             }
         }
         return null;

@@ -442,6 +442,22 @@ public class GlyphView extends View {
                 poly(c, color, 2f, false, 4.2f, 15.8f, 4.2f, 4.2f, 15.8f, 4.2f);
                 break;
             }
+            case "video":
+            case "play": {
+                if ("video".equals(g)) {
+                    stroke.setColor(color);
+                    stroke.setStrokeWidth(2.1f);
+                    rf.set(2.8f, 5.8f, 21.2f, 18.2f);
+                    c.drawRoundRect(rf, 3.2f, 3.2f, stroke);
+                }
+                path.reset();
+                path.moveTo(9.8f, 8.6f);
+                path.lineTo(15.8f, 12f);
+                path.lineTo(9.8f, 15.4f);
+                path.close();
+                fillPath(c, color, path);
+                break;
+            }
             case "eye": {
                 path.reset();
                 path.moveTo(2.6f, 12f);
