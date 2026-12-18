@@ -451,9 +451,11 @@ public class AssistantScreen {
                     }
                 }
                 @Override public void onResults(Bundle results) {
+                    boolean was = listening;
                     listening = false;
                     setMicUi(false);
                     listenPill.setVisibility(View.GONE);
+                    if (!was) return;
                     ArrayList<String> list = results == null ? null : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (list != null && !list.isEmpty()) {
                         String best = list.get(0);
@@ -482,6 +484,16 @@ public class AssistantScreen {
     public void stopListening() {
         if (listening && recognizer != null) {
             try { recognizer.stopListening(); } catch (Exception ignored) {}
+        }
+        listening = false;
+        if (micSlot != null) setMicUi(false);
+        if (listenPill != null) listenPill.setVisibility(View.GONE);
+    }
+
+    /** Corta el micrófono sin entregar resultado (al cambiar de pantalla o abrir un diálogo). */
+    public void cancelListening() {
+        if (listening && recognizer != null) {
+            try { recognizer.cancel(); } catch (Exception ignored) {}
         }
         listening = false;
         if (micSlot != null) setMicUi(false);
@@ -552,7 +564,7 @@ public class AssistantScreen {
     }
 
     public void onHostStop() {
-        stopListening();
+        cancelListening();
         try {
             if (tts != null) tts.stop();
         } catch (Exception ignored) {}
@@ -560,7 +572,7 @@ public class AssistantScreen {
 
     public void shutdown() {
         destroyed = true;
-        stopListening();
+        cancelListening();
         if (recognizer != null) {
             try { recognizer.destroy(); } catch (Exception ignored) {}
             recognizer = null;

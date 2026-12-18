@@ -258,7 +258,7 @@ public class MainActivity extends Activity {
     public void navigate(String dest) {
         if (dest == null) dest = "home";
         if (assistant != null && "assistant".equals(currentTab) && !"assistant".equals(dest)) {
-            assistant.stopListening();
+            assistant.cancelListening();
         }
         View v;
         switch (dest) {
@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
             navigate("settings");
             return;
         }
-        if (assistant != null) assistant.stopListening();
+        if (assistant != null) assistant.cancelListening();
         showLockOverlay();
     }
 
@@ -370,7 +370,7 @@ public class MainActivity extends Activity {
             try { root.removeView(lockOverlay.view()); } catch (Exception ignored) {}
             lockOverlay = null;
         }
-        if (assistant != null) assistant.stopListening();
+        if (assistant != null) assistant.cancelListening();
         hiddenKeyboard();
     }
 
@@ -651,7 +651,7 @@ public class MainActivity extends Activity {
 
     public void showOrderSheet() {
         if (locked) return;
-        if (assistant != null) assistant.stopListening();
+        if (assistant != null) assistant.cancelListening();
         new OrderSheet();
     }
 
@@ -810,7 +810,7 @@ public class MainActivity extends Activity {
 
     public void doCheckout() {
         if (locked) return;
-        if (assistant != null) assistant.stopListening();
+        if (assistant != null) assistant.cancelListening();
         Order d = store.getOrCreateDraft();
         if (d.items.isEmpty()) {
             toast("Agrega productos al pedido antes de cobrar");
@@ -1067,7 +1067,7 @@ public class MainActivity extends Activity {
 
     public void newOrder() {
         if (locked) return;
-        if (assistant != null) assistant.stopListening();
+        if (assistant != null) assistant.cancelListening();
         Order draft = store.getOrCreateDraft();
         if (draft.items.isEmpty()) {
             openNewOrderDialog();

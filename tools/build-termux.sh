@@ -13,7 +13,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="com.puestointeligente.app"
-VERSION_NAME="1.0.0"
+VERSION_NAME="1.0.1"
+VERSION_CODE="2"
 
 # --- Localizar android.jar -------------------------------------------------
 if [ -z "${ANDROID_JAR:-}" ]; then
@@ -77,7 +78,7 @@ sed "0,/<manifest /s//<manifest package=\"$PKG\" /" \
   --java "$OUT/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 35 \
-  --version-code 1 \
+  --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME" \
   --auto-add-overlay
 

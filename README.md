@@ -3,9 +3,9 @@
 Aplicación Android **nativa** (Java + vistas del sistema, sin AndroidX ni dependencias externas) para vendedores de frutas: arma pedidos tocando productos, calcula el total al instante, guarda clientes e historial, toma fotos privadas cifradas y te ayuda con un asistente en español con voz.
 
 - **Paquete:** `com.puestointeligente.app`
-- **Versión:** 1.0.0 (versionCode 1)
+- **Versión:** 1.0.1 (versionCode 2)
 - **Android:** 8.0 Oreo o superior (minSdk 26), compilada contra Android 15 (compileSdk/targetSdk 35)
-- **APK firmado:** descárgalo desde **[Releases](../../releases/latest)** (archivo `puesto-inteligente-v1.0.0.apk`)
+- **APK firmado:** descárgalo desde **[Releases](../../releases/latest)** (archivo `puesto-inteligente-v1.0.1.apk`)
 
 > El nombre que se muestra en el teléfono es **Puesto Inteligente**; dentro de la app puedes cambiar el nombre de tu puesto (Ajustes → Nombre de la app) y se usa en la cabecera, recibos y candado.
 
@@ -53,7 +53,8 @@ El APK del release está firmado con la llave comunitaria pública del repositor
   - Cadena: proveedor propio (opcional) → LLM7 (`gemma4:31b`, sin clave) → Pollinations (sin clave).
   - **Honestidad:** esos servicios gratuitos y sin cuenta pueden **saturarse, limitar peticiones o cambiar sin aviso** (respuestas 402/429). Si fallan, la app te lo dice con claridad y **todo lo local sigue funcionando igual**. No hay garantía de disponibilidad ni de privacidad sobre el texto enviado a esos servicios; por eso solo se envía la pregunta cuando el cerebro local no pudo resolverla y puedes desactivar la IA en línea en Ajustes → IA y voz.
   - Puedes configurar tu propio proveedor compatible con OpenAI (URL base, modelo y clave) en Ajustes → IA y voz; si lo configuras se intenta primero.
-- El reconocimiento de voz depende del servicio de voz del teléfono (en algunos equipos requiere internet). Puedes escribir siempre.
+- El reconocimiento de voz depende del servicio de voz del teléfono (en algunos equipos requiere internet). Puedes escribir siempre. El manifiesto declara `<queries>` para `RecognitionService` y `TTS_SERVICE`, necesario en Android 11+ para que la app vea esos servicios del sistema.
+- **Novedades 1.0.1:** visibilidad de los servicios de voz y TTS en Android 11 o superior (`<queries>` en el manifiesto) y cancelación limpia del micrófono al cambiar de pantalla o abrir un diálogo (evita que llegue texto dictado a destiempo).
 
 ### Ajustes
 - Nombre de la app, símbolo de moneda, vibración.
@@ -85,8 +86,8 @@ El APK del release está firmado con la llave comunitaria pública del repositor
 El flujo [`.github/workflows/android.yml`](.github/workflows/android.yml) compila y firma el APK release con JDK 17, Android SDK 35 y Gradle 8.11.1 en cada push o pull request, sube el APK como artefacto y, al empujar una etiqueta `v*`, crea un **GitHub Release** con el APK adjunto.
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 ### Gradle local
@@ -102,7 +103,7 @@ Requisitos: JDK 17 y Android SDK con plataforma 35 y build-tools 35.0.0 (`ANDROI
 
 ```bash
 bash tools/build-termux.sh
-# APK firmado: dist/puesto-inteligente-v1.0.0.apk
+# APK firmado: dist/puesto-inteligente-v1.0.1.apk
 ```
 
 Necesita `android.jar` de la API 35 (`ANDROID_JAR=/ruta/android.jar` si no está en una ruta común) y las herramientas `aapt2`, `d8`, `apksigner` en el `PATH` o en `BUILD_TOOLS`.
