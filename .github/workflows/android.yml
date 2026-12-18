@@ -81,8 +81,10 @@ jobs:
           **Incluye**
           - Catálogo táctil de ejemplo con 40 productos y 10 categorías, totalmente editable (nombres, precios, unidades, iconos, orden y categorías).
           - Pedido actual con total instantáneo, cliente, nota, cobro en efectivo/transferencia/tarjeta, cálculo de vuelto y guardado como pagado o pendiente.
+          - Calculadora para contar bandejas y bolsas por precio (productos del catálogo o líneas libres), con subtotal en vivo, total de la cuenta y botón para pasar la cuenta al pedido.
           - Historial con búsqueda, filtros, estadísticas, detalle, edición, repetición, compartir recibo por texto, marcar pagado y eliminar.
-          - Cámara privada dentro de la app: las fotos se cifran con AES-256-GCM (llave en AndroidKeyStore), quedan solo en el teléfono y no van a la galería ni a respaldos.
+          - Cámara privada dentro de la app: fotos y videos se guardan en claro en la carpeta privada de la app, no van a la galería ni a respaldos. Con el candado activo, entrar a Fotos pide huella, rostro o PIN/patrón/contraseña del teléfono.
+          - Letras y botones más grandes en toda la app para leerlos mejor en la calle y con sol.
           - Candado con PIN de 4 a 8 dígitos (PBKDF2 + sal), código de recuperación, huella/rostro con BiometricPrompt, bloqueo al salir y bloqueo de capturas (FLAG_SECURE).
           - Asistente en español: cerebro local ilimitado y sin internet para pedidos, ventas, deudas, clientes y ayuda; IA gratuita en línea sin cuenta para preguntas generales (puede saturarse o limitar respuestas) y opción de proveedor propio compatible con OpenAI.
 
